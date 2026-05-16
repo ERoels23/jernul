@@ -4,6 +4,7 @@ mod config;
 mod notes;
 mod screen;
 mod screens;
+mod stats;
 mod theme;
 
 use app::App;
