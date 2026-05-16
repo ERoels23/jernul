@@ -29,7 +29,9 @@ impl MainMenu {
     fn activate(&self) -> Action {
         match self.selected {
             0 => Action::None, // replaced in Task 13
-            1 => Action::None, // replaced in Task 8
+            1 => Action::Push(Box::new(
+                crate::screens::category_picker::CategoryPicker::new(self.config.clone())
+            )),
             2 => Action::None, // replaced in Task 14
             3 => Action::None, // replaced in Task 15
             4 => crate::notes::load_last_note()
