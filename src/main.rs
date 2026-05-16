@@ -1,4 +1,5 @@
 mod app;
+mod categories;
 mod config;
 mod notes;
 mod screen;

@@ -79,7 +79,7 @@ impl Screen for CategoryPicker {
                 Action::None
             }
             KeyCode::Enter => {
-                Action::None // replaced in Task 13
+                crate::categories::build_action(CATEGORIES[self.selected], &self.config)
             }
             KeyCode::Esc => Action::Pop,
             _ => Action::None,

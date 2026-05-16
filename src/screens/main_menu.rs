@@ -28,7 +28,7 @@ impl MainMenu {
 
     fn activate(&self) -> Action {
         match self.selected {
-            0 => Action::None, // replaced in Task 13
+            0 => crate::categories::monitoring_action(&self.config),
             1 => Action::Push(Box::new(
                 crate::screens::category_picker::CategoryPicker::new(self.config.clone())
             )),
