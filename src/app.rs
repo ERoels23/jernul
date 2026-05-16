@@ -1,0 +1,91 @@
+use std::io;
+use std::path::Path;
+use anyhow::Result;
+use crossterm::{
+    event::{self, Event, KeyEventKind},
+    execute,
+    terminal::{disable_raw_mode, enable_raw_mode, EnterAlternateScreen, LeaveAlternateScreen},
+};
+use ratatui::{backend::CrosstermBackend, Terminal};
+use crate::{config::Config, notes, screen::{Action, AfterNvim, Screen}};
+
+pub struct App {
+    screens: Vec<Box<dyn Screen>>,
+    config: Config,
+}
+
+impl App {
+    pub fn new(config: Config, initial_screen: Box<dyn Screen>) -> Self {
+        Self { screens: vec![initial_screen], config }
+    }
+
+    pub fn run(mut self) -> Result<()> {
+        enable_raw_mode()?;
+        execute!(io::stdout(), EnterAlternateScreen)?;
+        let backend = CrosstermBackend::new(io::stdout());
+        let mut terminal = Terminal::new(backend)?;
+
+        let result = self.event_loop(&mut terminal);
+
+        disable_raw_mode()?;
+        execute!(terminal.backend_mut(), LeaveAlternateScreen)?;
+        terminal.show_cursor()?;
+        result
+    }
+
+    fn event_loop(
+        &mut self,
+        terminal: &mut Terminal<CrosstermBackend<io::Stdout>>,
+    ) -> Result<()> {
+        loop {
+            {
+                let screen = self.screens.last_mut().expect("screen stack empty");
+                terminal.draw(|frame| screen.render(frame))?;
+            }
+
+            if let Event::Key(key) = event::read()? {
+                if key.kind != KeyEventKind::Press {
+                    continue;
+                }
+                let action = self.screens.last_mut().unwrap().handle_input(key);
+                match action {
+                    Action::None => {}
+                    Action::Push(screen) => self.screens.push(screen),
+                    Action::Pop => {
+                        if self.screens.len() <= 1 {
+                            return Ok(());
+                        }
+                        self.screens.pop();
+                    }
+                    Action::PopToRoot => self.screens.truncate(1),
+                    Action::OpenNvim { path, read_only, after } => {
+                        open_nvim(&path, read_only, &self.config)?;
+                        notes::save_last_note(&path)?;
+                        match after {
+                            AfterNvim::Stay => {}
+                            AfterNvim::PopToRoot => self.screens.truncate(1),
+                            AfterNvim::Push(next) => self.screens.push(next),
+                        }
+                    }
+                    Action::Quit => return Ok(()),
+                }
+            }
+        }
+    }
+}
+
+pub fn open_nvim(path: &Path, read_only: bool, config: &Config) -> Result<()> {
+    disable_raw_mode()?;
+    execute!(io::stdout(), LeaveAlternateScreen)?;
+
+    let mut cmd = std::process::Command::new(&config.editor);
+    if read_only {
+        cmd.arg("-R");
+    }
+    cmd.arg(path);
+    cmd.status()?;
+
+    enable_raw_mode()?;
+    execute!(io::stdout(), EnterAlternateScreen)?;
+    Ok(())
+}
