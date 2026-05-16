@@ -77,7 +77,8 @@ impl Screen for MoodPrompt {
             .direction(Direction::Vertical)
             .constraints([
                 Constraint::Fill(1),
-                Constraint::Length(6),
+                Constraint::Length(5),
+                Constraint::Length(1),
                 Constraint::Fill(1),
             ])
             .split(area);
@@ -95,16 +96,18 @@ impl Screen for MoodPrompt {
             ]),
         ];
 
-        let inner = chunks[1].inner(Margin { horizontal: 4, vertical: 0 });
+        let content_area = chunks[1].inner(Margin { horizontal: 4, vertical: 0 });
         frame.render_widget(
-            Paragraph::new(lines)
-                .block(
-                    Block::default()
-                        .borders(Borders::BOTTOM)
-                        .border_style(Style::default().fg(theme::SURFACE0)),
-                )
-                .alignment(Alignment::Left),
-            inner,
+            Paragraph::new(lines).alignment(Alignment::Left),
+            content_area,
+        );
+
+        let sep_area = chunks[2].inner(Margin { horizontal: 4, vertical: 0 });
+        frame.render_widget(
+            Block::default()
+                .borders(Borders::TOP)
+                .border_style(Style::default().fg(theme::SURFACE0)),
+            sep_area,
         );
     }
 

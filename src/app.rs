@@ -70,6 +70,7 @@ impl App {
                     }
                     Action::OpenNvim { path, read_only, after } => {
                         open_nvim(&path, read_only, &self.config)?;
+                        terminal.clear()?;
                         notes::save_last_note(&path)?;
                         match after {
                             AfterNvim::Stay => {}
@@ -91,6 +92,9 @@ pub fn open_nvim(path: &Path, read_only: bool, config: &Config) -> Result<()> {
     let mut cmd = std::process::Command::new(&config.editor);
     if read_only {
         cmd.arg("-R");
+    } else {
+        cmd.args(["-c", "normal Go"]);
+        cmd.args(["-c", "startinsert"]);
     }
     cmd.arg(path);
     let status = cmd.status();

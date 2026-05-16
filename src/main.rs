@@ -34,6 +34,8 @@ fn main() -> anyhow::Result<()> {
             // Open last note directly in nvim — no TUI needed
             if let Some(path) = notes::load_last_note() {
                 std::process::Command::new(&config.editor)
+                    .args(["-c", "normal Go"])
+                    .args(["-c", "startinsert"])
                     .arg(&path)
                     .status()?;
             } else {
