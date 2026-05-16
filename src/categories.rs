@@ -1,7 +1,7 @@
 use crate::{
     config::Config,
     notes,
-    screen::{Action, AfterNvim},
+    screen::Action,
     screens::{
         dream_questions::DreamQuestions,
         mood_prompt::MoodPrompt,

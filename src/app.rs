@@ -12,11 +12,16 @@ use crate::{config::Config, notes, screen::{Action, AfterNvim, Screen}};
 pub struct App {
     screens: Vec<Box<dyn Screen>>,
     config: Config,
+    quit_on_pop_to_root: bool,
 }
 
 impl App {
     pub fn new(config: Config, initial_screen: Box<dyn Screen>) -> Self {
-        Self { screens: vec![initial_screen], config }
+        Self { screens: vec![initial_screen], config, quit_on_pop_to_root: false }
+    }
+
+    pub fn new_quick(config: Config, initial_screen: Box<dyn Screen>) -> Self {
+        Self { screens: vec![initial_screen], config, quit_on_pop_to_root: true }
     }
 
     pub fn run(mut self) -> Result<()> {
@@ -57,7 +62,12 @@ impl App {
                         }
                         self.screens.pop();
                     }
-                    Action::PopToRoot => self.screens.truncate(1),
+                    Action::PopToRoot => {
+                        if self.quit_on_pop_to_root {
+                            return Ok(());
+                        }
+                        self.screens.truncate(1);
+                    }
                     Action::OpenNvim { path, read_only, after } => {
                         open_nvim(&path, read_only, &self.config)?;
                         notes::save_last_note(&path)?;

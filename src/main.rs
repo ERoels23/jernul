@@ -28,12 +28,14 @@ fn main() -> anyhow::Result<()> {
                 screen::Action::Push(screen) => screen,
                 _ => Box::new(MainMenu::new(config.clone())),
             };
-            App::new(config, initial).run()
+            App::new_quick(config, initial).run()
         }
         Some("last") => {
             // Open last note directly in nvim — no TUI needed
             if let Some(path) = notes::load_last_note() {
-                app::open_nvim(&path, false, &config)?;
+                std::process::Command::new(&config.editor)
+                    .arg(&path)
+                    .status()?;
             } else {
                 eprintln!("No last note found.");
             }

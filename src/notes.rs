@@ -61,11 +61,6 @@ pub fn count_words_in_text(text: &str) -> usize {
     text.split_whitespace().count()
 }
 
-pub fn count_words(path: &Path) -> Result<usize> {
-    let content = std::fs::read_to_string(path)?;
-    Ok(count_words_in_text(&content))
-}
-
 /// Parses "**Mood before:** 7" or "**Mood after:** 7" lines.
 /// Returns Some(score) only for numeric values 1–10.
 pub fn parse_mood_score(line: &str) -> Option<u8> {
