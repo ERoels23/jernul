@@ -1,0 +1,124 @@
+use crossterm::event::{KeyCode, KeyEvent};
+use ratatui::{
+    layout::{Alignment, Constraint, Direction, Layout, Margin},
+    style::Style,
+    text::{Line, Span},
+    widgets::{Block, Borders, Paragraph},
+    Frame,
+};
+use crate::{config::Config, screen::{Action, Screen}, theme};
+
+const ITEMS: &[(&str, char)] = &[
+    ("quick note", 'q'),
+    ("new note",   'n'),
+    ("view notes", 'v'),
+    ("stats",      's'),
+    ("last note",  'l'),
+];
+
+pub struct MainMenu {
+    selected: usize,
+    pub config: Config,
+}
+
+impl MainMenu {
+    pub fn new(config: Config) -> Self {
+        Self { selected: 0, config }
+    }
+
+    fn activate(&self) -> Action {
+        match self.selected {
+            0 => Action::None, // replaced in Task 13
+            1 => Action::None, // replaced in Task 8
+            2 => Action::None, // replaced in Task 14
+            3 => Action::None, // replaced in Task 15
+            4 => crate::notes::load_last_note()
+                    .map(|path| Action::OpenNvim {
+                        path,
+                        read_only: false,
+                        after: crate::screen::AfterNvim::Stay,
+                    })
+                    .unwrap_or(Action::None),
+            _ => Action::None,
+        }
+    }
+}
+
+impl Screen for MainMenu {
+    fn render(&mut self, frame: &mut Frame) {
+        let area = frame.area();
+        frame.render_widget(Block::default().style(theme::base_block()), area);
+
+        let row_count = ITEMS.len() as u16 + 3; // items + quit + blank + hint
+        let chunks = Layout::default()
+            .direction(Direction::Vertical)
+            .constraints([
+                Constraint::Fill(1),
+                Constraint::Length(row_count + 2),
+                Constraint::Fill(1),
+            ])
+            .split(area);
+
+        let mut lines: Vec<Line> = vec![
+            Line::from(vec![Span::styled("J E R N U L", theme::selected())]),
+            Line::from(""),
+        ];
+
+        for (i, (label, shortcut)) in ITEMS.iter().enumerate() {
+            let is_sel = i == self.selected;
+            let style = if is_sel { theme::selected() } else { theme::normal() };
+            let arrow = if is_sel { "→  " } else { "   " };
+            let pad = " ".repeat(22_usize.saturating_sub(label.len()));
+            lines.push(Line::from(vec![
+                Span::styled(arrow, style),
+                Span::styled(*label, style),
+                Span::styled(format!("{}{}", pad, shortcut), theme::dimmed()),
+            ]));
+        }
+
+        lines.push(Line::from(vec![
+            Span::styled("   quit", theme::dimmed()),
+            Span::styled("               esc", theme::dimmed()),
+        ]));
+        lines.push(Line::from(""));
+        lines.push(Line::from(vec![
+            Span::styled("j/k · enter · or press shortcut key", theme::dimmed()),
+        ]));
+
+        let inner = chunks[1].inner(Margin { horizontal: 4, vertical: 0 });
+        frame.render_widget(
+            Paragraph::new(lines)
+                .block(
+                    Block::default()
+                        .borders(Borders::BOTTOM)
+                        .border_style(Style::default().fg(theme::SURFACE0)),
+                )
+                .alignment(Alignment::Left),
+            inner,
+        );
+    }
+
+    fn handle_input(&mut self, key: KeyEvent) -> Action {
+        match key.code {
+            KeyCode::Char('j') | KeyCode::Down => {
+                self.selected = (self.selected + 1) % ITEMS.len();
+                Action::None
+            }
+            KeyCode::Char('k') | KeyCode::Up => {
+                self.selected = self.selected.saturating_sub(1);
+                Action::None
+            }
+            KeyCode::Enter => self.activate(),
+            KeyCode::Esc => Action::Quit,
+            KeyCode::Char(c) => {
+                if let Some(i) = ITEMS.iter().position(|item| item.1 == c) {
+                    self.selected = i;
+                    self.activate()
+                } else {
+                    Action::None
+                }
+            }
+            _ => Action::None,
+        }
+    }
+}

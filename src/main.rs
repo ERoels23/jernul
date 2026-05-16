@@ -2,8 +2,14 @@ mod app;
 mod config;
 mod notes;
 mod screen;
+mod screens;
 mod theme;
 
-fn main() {
-    println!("jernul");
+use app::App;
+use config::Config;
+use screens::main_menu::MainMenu;
+
+fn main() -> anyhow::Result<()> {
+    let config = Config::load()?;
+    App::new(config.clone(), Box::new(MainMenu::new(config))).run()
 }
