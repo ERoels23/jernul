@@ -32,7 +32,9 @@ impl MainMenu {
             1 => Action::Push(Box::new(
                 crate::screens::category_picker::CategoryPicker::new(self.config.clone())
             )),
-            2 => Action::None, // replaced in Task 14
+            2 => Action::Push(Box::new(
+                crate::screens::note_browser::NoteBrowser::new(self.config.clone())
+            )),
             3 => Action::None, // replaced in Task 15
             4 => crate::notes::load_last_note()
                     .map(|path| Action::OpenNvim {
