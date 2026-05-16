@@ -1,0 +1,57 @@
+## JERNUL: my custom journaling script
+- I love journaling, and I do it constantly. Currently, I am using Joplin to organize
+and write my notes. It works, but it's far from ideal. I have a rather specific way of 
+journaling, so I want to write my own script to handle all of my journaling needs.
+- I have just learned the basics of vim/nvim, and I love it. I would like to leverage
+nvim for all of the text editing, my script will just handle file management and setup.
+- my current plan is to write this script in Rust, and use Ratatui to make it look sexy, 
+but I am open to other ideas. I'm just somewhat familiar with Rust and Ratatui from working
+on my own fork of mlbt.
+
+Okay, let's talk basic functionality:
+- the command to open jernul will be 'jer' or 'jernul'
+- additional arguments can be passed to skip past the main menu (ie. jer new, jer view, etc)
+- 'jer' will launch a main menu. I want this to look similar to the nvim main menu that I
+added with a plugin (I forget the name of it). The menu will have options to:
+  - create a new note: this will open a submenu asking which category/folder to create it in
+    - user can then pick an existing category or create a new one
+    - categories will define some behavior when creating a new note
+      - a new "monitoring" note will automatically open up the current daily monitoring file,
+      append a header with the current time to the bottom, and open nvim to start editing 
+      underneath that header line
+    - there will be other automatic behaviors for different categories
+  - quick start: an option to automatically make a new monitoring note, could also be done
+  with 'jer q' or 'jer quick'. I do this most often by far, best to have many shortcuts
+  - view notes: will look similar to the new note menu, except it opens a read-only view
+  of the selected note. select category first, then select the individual note.
+    - i'm thinking we can leverage fzf or something to allow searching through all notes
+    - could also leverage 'bat' (better cat) for viewing, as long as we have vim navigation
+    (not sure if that's already a thing in bat)
+    - 'jer last' could be a shorthand to view the last created/accessed/edited note
+    - 'open last note' should also be a main-menu option
+    - a simple 'quit' option as well
+    - main menu options will be selected with the number keys
+- markdown will be my primary file type, it's great for my journaling
+  - auto-markdown-rendering within nvim would be excellent, but not strictly required
+
+That's really all the basic functionality, anything else will be added with time and testing
+- this is a coding exercise for me. I'm still learning Rust and its libraries
+- this is also vim practice for me. Gotta use it to learn it.
+- my focus will be on learning, and then making my script readable and scalable.
+- calling it a script might be an understatement, should probably be a full program.
+- functionality should come first, yes, BUT... a huge part of this project is leveraging
+Ratatui to make things look REALLY SEXY. The better it looks, the more fun it is to use.
+- this will also be my official cmdline git training session. I want to burn the cmds 
+into my brain so that I never have to use the git tab of vscode (or vscode in general) again
+
+Running Notes:
+- monitoring notes should have mood tracking before and after. it should accept either a number
+  from 1-10 or a short one-line description. simply hitting enter will enter "N/A" instead.
+- the biggest drawback of this local system is cloud syncing and privacy. I will still have to
+  use a service like Joplin in order to sync notes across devices easily. Attempting my own
+  cloud syncing would be VERY involved, especially if I wanted to encrypt them for privacy. For
+  now, I will use Joplin for sensitive and vital notes I need on all devices. All other
+  jernuling will be saved locally to my pc. We can look into hosting once all other
+  functionality is achieved.
+- given that I'll be doing some mood tracking, I would like to also add a "stats" main menu 
+  option that will show mood over time, total words journaled, average journal entry length, etc.

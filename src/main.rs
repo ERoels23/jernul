@@ -34,7 +34,6 @@ fn main() -> anyhow::Result<()> {
             // Open last note directly in nvim — no TUI needed
             if let Some(path) = notes::load_last_note() {
                 app::open_nvim(&path, false, &config)?;
-                notes::save_last_note(&path)?;
             } else {
                 eprintln!("No last note found.");
             }
