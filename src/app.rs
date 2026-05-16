@@ -83,9 +83,12 @@ pub fn open_nvim(path: &Path, read_only: bool, config: &Config) -> Result<()> {
         cmd.arg("-R");
     }
     cmd.arg(path);
-    cmd.status()?;
+    let status = cmd.status();
 
+    // Restore TUI state regardless of whether spawn succeeded
     enable_raw_mode()?;
     execute!(io::stdout(), EnterAlternateScreen)?;
+
+    status?;
     Ok(())
 }
