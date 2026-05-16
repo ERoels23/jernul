@@ -1,4 +1,5 @@
 mod config;
+mod notes;
 mod theme;
 
 fn main() {
