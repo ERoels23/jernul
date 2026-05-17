@@ -28,7 +28,7 @@ impl ListTypePicker {
         let (_, seed) = TYPES[self.selected];
         let path = notes::note_path(&self.config.notes_dir, "lists", &self.note_name);
         notes::write_file(&path, &format!("# {}\n\n{}", self.note_name, seed)).ok();
-        Action::OpenNvim { path, read_only: false, after: AfterNvim::PopToRoot }
+        Action::OpenNvim { path, read_only: false, jump_to_end: true, after: AfterNvim::PopToRoot }
     }
 }
 

@@ -21,6 +21,7 @@ pub enum Action {
     OpenNvim {
         path: PathBuf,
         read_only: bool,
+        jump_to_end: bool,
         after: AfterNvim,
     },
     Quit,

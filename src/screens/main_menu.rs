@@ -42,6 +42,7 @@ impl MainMenu {
                     .map(|path| Action::OpenNvim {
                         path,
                         read_only: false,
+                        jump_to_end: true,
                         after: crate::screen::AfterNvim::Stay,
                     })
                     .unwrap_or(Action::None),

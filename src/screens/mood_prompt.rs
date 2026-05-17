@@ -56,6 +56,7 @@ impl MoodPrompt {
                 Action::OpenNvim {
                     path: self.path.clone(),
                     read_only: false,
+                    jump_to_end: true,
                     after: AfterNvim::Push(post),
                 }
             }

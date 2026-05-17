@@ -68,8 +68,8 @@ impl App {
                         }
                         self.screens.truncate(1);
                     }
-                    Action::OpenNvim { path, read_only, after } => {
-                        open_nvim(&path, read_only, &self.config)?;
+                    Action::OpenNvim { path, read_only, jump_to_end, after } => {
+                        open_nvim(&path, read_only, jump_to_end, &self.config)?;
                         terminal.clear()?;
                         notes::save_last_note(&path)?;
                         match after {
@@ -85,14 +85,14 @@ impl App {
     }
 }
 
-pub fn open_nvim(path: &Path, read_only: bool, config: &Config) -> Result<()> {
+pub fn open_nvim(path: &Path, read_only: bool, jump_to_end: bool, config: &Config) -> Result<()> {
     disable_raw_mode()?;
     execute!(io::stdout(), LeaveAlternateScreen)?;
 
     let mut cmd = std::process::Command::new(&config.editor);
     if read_only {
         cmd.arg("-R");
-    } else {
+    } else if jump_to_end {
         cmd.args(["-c", "normal Go"]);
         cmd.args(["-c", "startinsert"]);
     }

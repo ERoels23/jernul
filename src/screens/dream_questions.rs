@@ -86,7 +86,7 @@ impl DreamQuestions {
             self.answers[2],
         );
         notes::write_file(&path, &header).ok();
-        Action::OpenNvim { path, read_only: false, after: AfterNvim::PopToRoot }
+        Action::OpenNvim { path, read_only: false, jump_to_end: true, after: AfterNvim::PopToRoot }
     }
 }
 
