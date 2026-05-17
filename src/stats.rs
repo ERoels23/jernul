@@ -121,6 +121,7 @@ const STOP_WORDS: &[&str] = &[
     "much", "going", "im", "ive", "id", "ill", "dont", "didnt", "doesnt",
     "wasnt", "werent", "havent", "wouldnt", "couldnt", "shouldnt", "wont",
     "cant", "isnt", "arent",
+    "moodi", "moodf",
 ];
 
 pub fn count_by_category(notes_dir: &Path) -> [usize; 4] {
@@ -248,9 +249,9 @@ fn parse_monitoring_content(
             cur_before = None;
             cur_after = None;
             in_entry = false;
-        } else if let Some(rest) = line.trim().strip_prefix("**Mood before:**") {
+        } else if let Some(rest) = line.trim().strip_prefix("moodI:") {
             cur_before = rest.trim().parse::<u8>().ok().filter(|&n| (1..=10).contains(&n));
-        } else if let Some(rest) = line.trim().strip_prefix("**Mood after:**") {
+        } else if let Some(rest) = line.trim().strip_prefix("moodF:") {
             cur_after = rest.trim().parse::<u8>().ok().filter(|&n| (1..=10).contains(&n));
         }
     }
@@ -331,7 +332,7 @@ mod tests {
     #[test]
     fn extracts_mood_scores_from_monitoring_file() {
         let dir = tmp();
-        write(&dir, "monitoring", "2026-05-16", "**Mood before:** 7\n**Mood after:** 8\n");
+        write(&dir, "monitoring", "2026-05-16", "moodI: 7\nmoodF: 8\n");
         let stats = compute(dir.path());
         assert_eq!(stats.mood_scores, vec![7, 8]);
     }
@@ -339,7 +340,7 @@ mod tests {
     #[test]
     fn ignores_text_moods_in_scores() {
         let dir = tmp();
-        write(&dir, "monitoring", "2026-05-16", "**Mood before:** feeling anxious\n**Mood after:** 6\n");
+        write(&dir, "monitoring", "2026-05-16", "moodI: feeling anxious\nmoodF: 6\n");
         let stats = compute(dir.path());
         assert_eq!(stats.mood_scores, vec![6]);
     }
@@ -376,7 +377,7 @@ mod tests {
     fn compute_rich_parses_mood_entries() {
         let dir = tmp();
         write(&dir, "monitoring", "2026-05-01",
-            "## 09:00\n**Mood before:** 6\n**Mood after:** 7\n\n---\n\n");
+            "## 09:00\nmoodI: 6\nmoodF: 7\n\n---\n\n");
         let rich = compute_rich(dir.path());
         assert_eq!(rich.mood_entries.len(), 1);
         assert_eq!(rich.mood_entries[0].before, Some(6));

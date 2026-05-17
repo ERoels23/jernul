@@ -73,13 +73,13 @@ pub fn count_words_in_text(text: &str) -> usize {
     text.split_whitespace().count()
 }
 
-/// Parses "**Mood before:** 7" or "**Mood after:** 7" lines.
+/// Parses "moodI: 7" or "moodF: 7" lines.
 /// Returns Some(score) only for numeric values 1–10.
 pub fn parse_mood_score(line: &str) -> Option<u8> {
     let value = line
         .trim()
-        .strip_prefix("**Mood before:**")
-        .or_else(|| line.trim().strip_prefix("**Mood after:**"))?
+        .strip_prefix("moodI:")
+        .or_else(|| line.trim().strip_prefix("moodF:"))?
         .trim();
     value.parse::<u8>().ok().filter(|&n| (1..=10).contains(&n))
 }
@@ -264,20 +264,20 @@ mod tests {
 
     #[test]
     fn parse_mood_score_accepts_valid_range() {
-        assert_eq!(parse_mood_score("**Mood before:** 1"), Some(1));
-        assert_eq!(parse_mood_score("**Mood before:** 7"), Some(7));
-        assert_eq!(parse_mood_score("**Mood after:** 10"), Some(10));
+        assert_eq!(parse_mood_score("moodI: 1"), Some(1));
+        assert_eq!(parse_mood_score("moodI: 7"), Some(7));
+        assert_eq!(parse_mood_score("moodF: 10"), Some(10));
     }
 
     #[test]
     fn parse_mood_score_rejects_out_of_range() {
-        assert_eq!(parse_mood_score("**Mood before:** 0"), None);
-        assert_eq!(parse_mood_score("**Mood before:** 11"), None);
+        assert_eq!(parse_mood_score("moodI: 0"), None);
+        assert_eq!(parse_mood_score("moodI: 11"), None);
     }
 
     #[test]
     fn parse_mood_score_rejects_text_mood() {
-        assert_eq!(parse_mood_score("**Mood before:** feeling great"), None);
-        assert_eq!(parse_mood_score("**Mood before:** N/A"), None);
+        assert_eq!(parse_mood_score("moodI: feeling great"), None);
+        assert_eq!(parse_mood_score("moodI: N/A"), None);
     }
 }

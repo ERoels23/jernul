@@ -47,7 +47,7 @@ impl MoodPrompt {
         match self.kind {
             MoodKind::Pre => {
                 let header = format!(
-                    "## {}\n**Mood before:** {}\n",
+                    "## {}\nmoodI: {}\n",
                     chrono::Local::now().format("%H:%M"),
                     value
                 );
@@ -61,7 +61,7 @@ impl MoodPrompt {
                 }
             }
             MoodKind::Post => {
-                let footer = format!("**Mood after:** {}\n\n---\n\n", value);
+                let footer = format!("moodF: {}\n\n---\n\n", value);
                 notes::append_to_file(&self.path, &footer).ok();
                 Action::PopToRoot
             }
