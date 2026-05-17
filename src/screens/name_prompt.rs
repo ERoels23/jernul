@@ -32,7 +32,7 @@ impl NamePrompt {
             )),
             "freeform" => {
                 let path = notes::note_path(&self.config.notes_dir, "freeform", &name);
-                notes::write_file(&path, "").ok();
+                notes::write_file(&path, &format!("# {}\n\n", name)).ok();
                 Action::OpenNvim { path, read_only: false, after: AfterNvim::PopToRoot }
             }
             _ => Action::None,

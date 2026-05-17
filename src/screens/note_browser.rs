@@ -200,7 +200,7 @@ impl Screen for NoteBrowser {
                     KeyCode::Enter => {
                         if count == 0 { return Action::None; }
                         let path = visible[self.selected].clone();
-                        Action::OpenNvim { path, read_only: true, after: AfterNvim::Stay }
+                        Action::OpenNvim { path, read_only: false, after: AfterNvim::PopToRoot }
                     }
                     KeyCode::Char('/') => {
                         self.filtering = true;
