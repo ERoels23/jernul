@@ -6,9 +6,7 @@ use ratatui::{
     widgets::{Block, Borders, Paragraph},
     Frame,
 };
-use crate::{config::Config, screen::{Action, Screen}, theme};
-
-pub const CATEGORIES: &[&str] = &["monitoring", "lists", "dreams", "freeform"];
+use crate::{config::Config, screen::{Action, Screen}, stats::{self, CATEGORY_NAMES}, theme};
 
 pub struct CategoryPicker {
     selected: usize,
@@ -26,11 +24,13 @@ impl Screen for CategoryPicker {
         let area = frame.area();
         frame.render_widget(Block::default().style(theme::base_block()), area);
 
+        let counts = stats::count_by_category(&self.config.notes_dir);
+
         let chunks = Layout::default()
             .direction(Direction::Vertical)
             .constraints([
                 Constraint::Fill(1),
-                Constraint::Length(CATEGORIES.len() as u16 + 4),
+                Constraint::Length(CATEGORY_NAMES.len() as u16 + 4),
                 Constraint::Fill(1),
             ])
             .split(area);
@@ -40,13 +40,15 @@ impl Screen for CategoryPicker {
             Line::from(""),
         ];
 
-        for (i, cat) in CATEGORIES.iter().enumerate() {
+        for (i, cat) in CATEGORY_NAMES.iter().enumerate() {
             let is_sel = i == self.selected;
             let style = if is_sel { theme::selected() } else { theme::normal() };
             let arrow = if is_sel { "→  " } else { "   " };
+            let pad = " ".repeat(16_usize.saturating_sub(cat.len()));
             lines.push(Line::from(vec![
                 Span::styled(arrow, style),
                 Span::styled(*cat, style),
+                Span::styled(format!("{}{}", pad, counts[i]), theme::dimmed()),
             ]));
         }
 
@@ -71,7 +73,7 @@ impl Screen for CategoryPicker {
     fn handle_input(&mut self, key: KeyEvent) -> Action {
         match key.code {
             KeyCode::Char('j') | KeyCode::Down => {
-                self.selected = (self.selected + 1) % CATEGORIES.len();
+                self.selected = (self.selected + 1) % CATEGORY_NAMES.len();
                 Action::None
             }
             KeyCode::Char('k') | KeyCode::Up => {
@@ -79,7 +81,7 @@ impl Screen for CategoryPicker {
                 Action::None
             }
             KeyCode::Enter => {
-                crate::categories::build_action(CATEGORIES[self.selected], &self.config)
+                crate::categories::build_action(CATEGORY_NAMES[self.selected], &self.config)
             }
             KeyCode::Esc => Action::Pop,
             _ => Action::None,

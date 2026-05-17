@@ -7,7 +7,7 @@ use ratatui::{
     Frame,
 };
 use std::path::PathBuf;
-use crate::{config::Config, notes, screen::{Action, AfterNvim, Screen}, screens::category_picker::CATEGORIES, theme};
+use crate::{config::Config, notes, screen::{Action, AfterNvim, Screen}, stats::{self, CATEGORY_NAMES}, theme};
 
 enum Level {
     Categories,
@@ -84,13 +84,16 @@ impl Screen for NoteBrowser {
                     Line::from(vec![Span::styled("VIEW NOTES · SELECT CATEGORY", theme::selected())]),
                     Line::from(""),
                 ];
-                for (i, cat) in CATEGORIES.iter().enumerate() {
+                let counts = stats::count_by_category(&self.config.notes_dir);
+                for (i, cat) in CATEGORY_NAMES.iter().enumerate() {
                     let is_sel = i == self.selected;
                     let style = if is_sel { theme::selected() } else { theme::normal() };
                     let arrow = if is_sel { "→  " } else { "   " };
+                    let pad = " ".repeat(16_usize.saturating_sub(cat.len()));
                     ls.push(Line::from(vec![
                         Span::styled(arrow, style),
                         Span::styled(*cat, style),
+                        Span::styled(format!("{}{}", pad, counts[i]), theme::dimmed()),
                     ]));
                 }
                 ls.push(Line::from(""));
@@ -205,7 +208,7 @@ impl Screen for NoteBrowser {
         match &self.level {
             Level::Categories => match key.code {
                 KeyCode::Char('j') | KeyCode::Down => {
-                    self.selected = (self.selected + 1) % CATEGORIES.len();
+                    self.selected = (self.selected + 1) % CATEGORY_NAMES.len();
                     Action::None
                 }
                 KeyCode::Char('k') | KeyCode::Up => {
@@ -213,7 +216,7 @@ impl Screen for NoteBrowser {
                     Action::None
                 }
                 KeyCode::Enter => {
-                    let category = CATEGORIES[self.selected].to_string();
+                    let category = CATEGORY_NAMES[self.selected].to_string();
                     let all_notes = notes::list_notes(&self.config.notes_dir, &category)
                         .unwrap_or_default();
                     self.level = Level::Notes { category, all_notes };
