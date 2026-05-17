@@ -58,7 +58,7 @@ impl Screen for MainMenu {
 
         let last_entry = notes::last_monitoring_entry(&self.config.notes_dir);
         let preview_rows = last_entry.as_ref().map_or(0, |lines| {
-            (lines.len().min(6) + 1) as u16  // content (capped) + label
+            (lines.len().min(10) + 1) as u16  // content (capped at 10) + label
         });
 
         let row_count = ITEMS.len() as u16 + 3; // items + quit + blank + hint
@@ -114,7 +114,7 @@ impl Screen for MainMenu {
             let mut preview: Vec<Line> = vec![
                 Line::from(vec![Span::styled("last entry", theme::dimmed())]),
             ];
-            for (i, line) in entry.iter().take(6).enumerate() {
+            for (i, line) in entry.iter().take(10).enumerate() {
                 let style = if i == 0 { theme::selected() } else { theme::normal() };
                 preview.push(Line::from(vec![Span::styled(line.as_str(), style)]));
             }
