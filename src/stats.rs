@@ -5,24 +5,10 @@ use crate::notes::{count_words_in_text, list_notes};
 
 pub const CATEGORY_NAMES: [&str; 4] = ["monitoring", "lists", "dreams", "freeform"];
 
-// ── Legacy type (kept for main_menu usage) ────────────────────────────────────
-
 #[derive(Debug, Default)]
 pub struct NoteStats {
     pub total_entries: usize,
     pub total_words: usize,
-    pub mood_scores: Vec<u8>,
-}
-
-impl NoteStats {
-    pub fn avg_words_per_entry(&self) -> usize {
-        if self.total_entries == 0 { 0 } else { self.total_words / self.total_entries }
-    }
-    pub fn avg_mood(&self) -> Option<f32> {
-        if self.mood_scores.is_empty() { return None; }
-        let sum: u32 = self.mood_scores.iter().map(|&s| s as u32).sum();
-        Some(sum as f32 / self.mood_scores.len() as f32)
-    }
 }
 
 pub fn compute(notes_dir: &Path) -> NoteStats {
@@ -37,11 +23,6 @@ pub fn compute(notes_dir: &Path) -> NoteStats {
             let Ok(content) = std::fs::read_to_string(&path) else { continue };
             stats.total_entries += 1;
             stats.total_words += count_words_in_text(&content);
-            for line in content.lines() {
-                if let Some(score) = crate::notes::parse_mood_score(line) {
-                    stats.mood_scores.push(score);
-                }
-            }
         }
     }
     stats
@@ -327,35 +308,6 @@ mod tests {
         let stats = compute(dir.path());
         assert_eq!(stats.total_entries, 2);
         assert_eq!(stats.total_words, 6);
-    }
-
-    #[test]
-    fn extracts_mood_scores_from_monitoring_file() {
-        let dir = tmp();
-        write(&dir, "monitoring", "2026-05-16", "moodI: 7\nmoodF: 8\n");
-        let stats = compute(dir.path());
-        assert_eq!(stats.mood_scores, vec![7, 8]);
-    }
-
-    #[test]
-    fn ignores_text_moods_in_scores() {
-        let dir = tmp();
-        write(&dir, "monitoring", "2026-05-16", "moodI: feeling anxious\nmoodF: 6\n");
-        let stats = compute(dir.path());
-        assert_eq!(stats.mood_scores, vec![6]);
-    }
-
-    #[test]
-    fn avg_mood_is_none_with_no_scores() {
-        let stats = NoteStats::default();
-        assert!(stats.avg_mood().is_none());
-    }
-
-    #[test]
-    fn avg_mood_averages_scores() {
-        let stats = NoteStats { mood_scores: vec![6, 8, 10], ..Default::default() };
-        let avg = stats.avg_mood().unwrap();
-        assert!((avg - 8.0).abs() < 0.01);
     }
 
     // ── new tests ──────────────────────────────────────────────────────────────

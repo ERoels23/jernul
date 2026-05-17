@@ -73,17 +73,6 @@ pub fn count_words_in_text(text: &str) -> usize {
     text.split_whitespace().count()
 }
 
-/// Parses "moodI: 7" or "moodF: 7" lines.
-/// Returns Some(score) only for numeric values 1–10.
-pub fn parse_mood_score(line: &str) -> Option<u8> {
-    let value = line
-        .trim()
-        .strip_prefix("moodI:")
-        .or_else(|| line.trim().strip_prefix("moodF:"))?
-        .trim();
-    value.parse::<u8>().ok().filter(|&n| (1..=10).contains(&n))
-}
-
 /// Returns the cleaned lines of the most recent monitoring entry across all files.
 /// Entry headers (`## HH:MM`) are stripped to just the time; `**...**` markers removed.
 pub fn last_monitoring_entry(notes_dir: &Path) -> Option<Vec<String>> {
@@ -262,22 +251,4 @@ mod tests {
         assert_eq!(count_words_in_text(""), 0);
     }
 
-    #[test]
-    fn parse_mood_score_accepts_valid_range() {
-        assert_eq!(parse_mood_score("moodI: 1"), Some(1));
-        assert_eq!(parse_mood_score("moodI: 7"), Some(7));
-        assert_eq!(parse_mood_score("moodF: 10"), Some(10));
-    }
-
-    #[test]
-    fn parse_mood_score_rejects_out_of_range() {
-        assert_eq!(parse_mood_score("moodI: 0"), None);
-        assert_eq!(parse_mood_score("moodI: 11"), None);
-    }
-
-    #[test]
-    fn parse_mood_score_rejects_text_mood() {
-        assert_eq!(parse_mood_score("moodI: feeling great"), None);
-        assert_eq!(parse_mood_score("moodI: N/A"), None);
-    }
 }
