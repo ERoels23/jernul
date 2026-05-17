@@ -9,7 +9,7 @@ use ratatui::{
 use crate::{config::Config, screen::{Action, Screen}, theme};
 
 const ITEMS: &[(&str, char)] = &[
-    ("quick note", 'q'),
+    ("quick monitoring", 'q'),
     ("new note",   'n'),
     ("view notes", 'v'),
     ("stats",      's'),
