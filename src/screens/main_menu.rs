@@ -6,7 +6,7 @@ use ratatui::{
     widgets::{Block, Borders, Paragraph},
     Frame,
 };
-use crate::{config::Config, screen::{Action, Screen}, theme};
+use crate::{config::Config, notes, screen::{Action, Screen}, theme};
 
 const ITEMS: &[(&str, char)] = &[
     ("quick monitoring", 'q'),
@@ -56,12 +56,18 @@ impl Screen for MainMenu {
         let area = frame.area();
         frame.render_widget(Block::default().style(theme::base_block()), area);
 
+        let last_entry = notes::last_monitoring_entry(&self.config.notes_dir);
+        let preview_rows = last_entry.as_ref().map_or(0, |lines| {
+            (lines.len().min(6) + 1) as u16  // content (capped) + label
+        });
+
         let row_count = ITEMS.len() as u16 + 3; // items + quit + blank + hint
         let chunks = Layout::default()
             .direction(Direction::Vertical)
             .constraints([
                 Constraint::Fill(1),
                 Constraint::Length(row_count + 2),
+                Constraint::Length(preview_rows),
                 Constraint::Fill(1),
             ])
             .split(area);
@@ -103,6 +109,21 @@ impl Screen for MainMenu {
                 .alignment(Alignment::Left),
             inner,
         );
+
+        if let Some(entry) = last_entry {
+            let mut preview: Vec<Line> = vec![
+                Line::from(vec![Span::styled("last entry", theme::dimmed())]),
+            ];
+            for (i, line) in entry.iter().take(6).enumerate() {
+                let style = if i == 0 { theme::selected() } else { theme::normal() };
+                preview.push(Line::from(vec![Span::styled(line.as_str(), style)]));
+            }
+            let preview_area = chunks[2].inner(Margin { horizontal: 4, vertical: 0 });
+            frame.render_widget(
+                Paragraph::new(preview).alignment(Alignment::Left),
+                preview_area,
+            );
+        }
     }
 
     fn handle_input(&mut self, key: KeyEvent) -> Action {

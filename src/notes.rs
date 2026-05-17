@@ -84,6 +84,45 @@ pub fn parse_mood_score(line: &str) -> Option<u8> {
     value.parse::<u8>().ok().filter(|&n| (1..=10).contains(&n))
 }
 
+/// Returns the cleaned lines of the most recent monitoring entry across all files.
+/// Entry headers (`## HH:MM`) are stripped to just the time; `**...**` markers removed.
+pub fn last_monitoring_entry(notes_dir: &Path) -> Option<Vec<String>> {
+    let files = list_notes(notes_dir, "monitoring").ok()?;
+    for path in files {
+        let content = std::fs::read_to_string(&path).ok()?;
+        let lines: Vec<&str> = content.lines().collect();
+
+        // Find the last line that looks like an entry header: ## HH:MM
+        let start = lines.iter().rposition(|l| {
+            l.strip_prefix("## ")
+                .map_or(false, |rest| rest.len() == 5 && rest.as_bytes().get(2) == Some(&b':'))
+        })?;
+
+        // Collect until the --- separator, cleaning markdown as we go
+        let mut entry: Vec<String> = lines[start..]
+            .iter()
+            .take_while(|l| !l.trim().starts_with("---"))
+            .map(|l| {
+                if let Some(rest) = l.strip_prefix("## ") {
+                    rest.to_string()
+                } else {
+                    l.replace("**", "")
+                }
+            })
+            .collect();
+
+        // Drop trailing blank lines
+        while entry.last().map_or(false, |l: &String| l.trim().is_empty()) {
+            entry.pop();
+        }
+
+        if !entry.is_empty() {
+            return Some(entry);
+        }
+    }
+    None
+}
+
 fn last_note_file() -> PathBuf {
     dirs::data_local_dir()
         .unwrap_or_else(|| PathBuf::from("/tmp"))
