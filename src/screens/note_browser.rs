@@ -20,6 +20,7 @@ pub struct NoteBrowser {
     selected: usize,
     filter: String,
     filtering: bool,
+    pending_delete: bool,
 }
 
 impl NoteBrowser {
@@ -30,6 +31,7 @@ impl NoteBrowser {
             selected: 0,
             filter: String::new(),
             filtering: false,
+            pending_delete: false,
         }
     }
 
@@ -47,10 +49,16 @@ impl NoteBrowser {
         }
     }
 
-    fn note_display_name(path: &PathBuf) -> &str {
+    fn note_display_name(path: &PathBuf, category: &str) -> String {
+        if category == "dreams" {
+            if let Some(summary) = notes::read_dream_summary(path) {
+                return summary;
+            }
+        }
         path.file_stem()
             .and_then(|s| s.to_str())
             .unwrap_or("unknown")
+            .to_string()
     }
 }
 
@@ -109,15 +117,25 @@ impl Screen for NoteBrowser {
                         let is_sel = i == sel;
                         let style = if is_sel { theme::selected() } else { theme::normal() };
                         let arrow = if is_sel { "→  " } else { "   " };
+                        let name = Self::note_display_name(path, category);
                         ls.push(Line::from(vec![
                             Span::styled(arrow, style),
-                            Span::styled(Self::note_display_name(path), style),
+                            Span::styled(name, style),
                         ]));
                     }
                 }
 
                 ls.push(Line::from(""));
-                if self.filtering {
+                if self.pending_delete {
+                    let name = visible.get(sel)
+                        .map(|p| Self::note_display_name(p, category))
+                        .unwrap_or_default();
+                    ls.push(Line::from(vec![
+                        Span::styled("delete ", Style::default().fg(theme::RED)),
+                        Span::styled(format!("\"{}\"", name), theme::normal()),
+                        Span::styled("? y to confirm, any other key to cancel", theme::dimmed()),
+                    ]));
+                } else if self.filtering {
                     ls.push(Line::from(vec![
                         Span::styled("/", theme::selected()),
                         Span::styled(self.filter.as_str(), theme::normal()),
@@ -125,7 +143,7 @@ impl Screen for NoteBrowser {
                     ]));
                 } else {
                     ls.push(Line::from(vec![
-                        Span::styled("j/k · enter to open · / to filter · esc to go back", theme::dimmed()),
+                        Span::styled("j/k · enter · d to delete · / to filter · esc to go back", theme::dimmed()),
                     ]));
                 }
                 ls
@@ -155,6 +173,31 @@ impl Screen for NoteBrowser {
                 KeyCode::Backspace => { self.filter.pop(); }
                 KeyCode::Char(c) => { self.filter.push(c); }
                 _ => {}
+            }
+            return Action::None;
+        }
+
+        // Delete confirmation mode
+        if self.pending_delete {
+            self.pending_delete = false;
+            if matches!(key.code, KeyCode::Char('y') | KeyCode::Enter) {
+                if let Level::Notes { category, all_notes } = &mut self.level {
+                    let category = category.clone();
+                    let visible: Vec<&PathBuf> = if self.filter.is_empty() {
+                        all_notes.iter().collect()
+                    } else {
+                        all_notes.iter()
+                            .filter(|p| p.file_stem().and_then(|s| s.to_str())
+                                .map_or(false, |s| s.contains(self.filter.as_str())))
+                            .collect()
+                    };
+                    if let Some(path) = visible.get(self.selected).copied().cloned() {
+                        let _ = std::fs::remove_file(&path);
+                        *all_notes = notes::list_notes(&self.config.notes_dir, &category)
+                            .unwrap_or_default();
+                        self.selected = self.selected.min(all_notes.len().saturating_sub(1));
+                    }
+                }
             }
             return Action::None;
         }
@@ -201,6 +244,12 @@ impl Screen for NoteBrowser {
                         if count == 0 { return Action::None; }
                         let path = visible[self.selected].clone();
                         Action::OpenNvim { path, read_only: false, jump_to_end: false, after: AfterNvim::PopToRoot }
+                    }
+                    KeyCode::Char('d') | KeyCode::Char('x') | KeyCode::Char('r') => {
+                        if count > 0 {
+                            self.pending_delete = true;
+                        }
+                        Action::None
                     }
                     KeyCode::Char('/') => {
                         self.filtering = true;

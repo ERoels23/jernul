@@ -123,6 +123,20 @@ pub fn last_monitoring_entry(notes_dir: &Path) -> Option<Vec<String>> {
     None
 }
 
+/// Reads the `**Summary:**` field from a dream note, for display in the browser.
+pub fn read_dream_summary(path: &Path) -> Option<String> {
+    let content = std::fs::read_to_string(path).ok()?;
+    for line in content.lines() {
+        if let Some(rest) = line.strip_prefix("**Summary:**") {
+            let s = rest.trim().to_string();
+            if !s.is_empty() && s != "N/A" {
+                return Some(s);
+            }
+        }
+    }
+    None
+}
+
 fn last_note_file() -> PathBuf {
     dirs::data_local_dir()
         .unwrap_or_else(|| PathBuf::from("/tmp"))
