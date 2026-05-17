@@ -7,3 +7,4 @@ pub mod dream_questions;
 pub mod note_browser;
 pub mod stats;
 pub mod mood_stats;
+pub mod dream_stats;
