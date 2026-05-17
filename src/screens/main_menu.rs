@@ -6,7 +6,7 @@ use ratatui::{
     widgets::{Block, Borders, Paragraph},
     Frame,
 };
-use crate::{config::Config, notes, screen::{Action, Screen}, theme};
+use crate::{config::Config, notes, screen::{Action, Screen}, stats, theme};
 
 const ITEMS: &[(&str, char)] = &[
     ("quick monitoring", 'q'),
@@ -61,12 +61,15 @@ impl Screen for MainMenu {
             (lines.len().min(10) + 1) as u16  // content (capped at 10) + label
         });
 
+        let note_stats = stats::compute(&self.config.notes_dir);
+
         let row_count = ITEMS.len() as u16 + 3; // items + quit + blank + hint
+        let menu_height = row_count + 3;         // title + stats line + blank
         let chunks = Layout::default()
             .direction(Direction::Vertical)
             .constraints([
                 Constraint::Fill(1),
-                Constraint::Length(row_count + 2),
+                Constraint::Length(menu_height),
                 Constraint::Length(preview_rows),
                 Constraint::Fill(1),
             ])
@@ -74,6 +77,13 @@ impl Screen for MainMenu {
 
         let mut lines: Vec<Line> = vec![
             Line::from(vec![Span::styled("J E R N U L", theme::selected())]),
+            Line::from(vec![Span::styled(
+                format!("{} notes · {} words",
+                    note_stats.total_entries,
+                    stats::format_number(note_stats.total_words),
+                ),
+                theme::dimmed(),
+            )]),
             Line::from(""),
         ];
 
