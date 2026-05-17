@@ -6,19 +6,49 @@ use ratatui::{
     widgets::{Block, Borders, Paragraph},
     Frame,
 };
+use chrono::{Duration, Local};
 use crate::{config::Config, screen::{Action, Screen}, stats, theme};
+use crate::screens::{
+    mood_stats::MoodStatsScreen,
+    dream_stats::DreamStatsScreen,
+    writing_habits::WritingHabitsScreen,
+    word_freq::WordFreqScreen,
+};
+
+const SUB_SCREENS: &[(&str, char)] = &[
+    ("mood stats",     'm'),
+    ("dream stats",    'd'),
+    ("writing habits", 'w'),
+    ("word frequency", 'f'),
+];
 
 pub struct StatsScreen {
     config: Config,
-    window: usize, // index into WINDOWS
+    selected: usize,
 }
-
-const WINDOWS: &[usize] = &[7, 14, 30];
 
 impl StatsScreen {
     pub fn new(config: Config) -> Self {
-        Self { config, window: 0 }
+        Self { config, selected: 0 }
     }
+
+    fn activate(&self) -> Action {
+        match self.selected {
+            0 => Action::Push(Box::new(MoodStatsScreen::new(self.config.clone()))),
+            1 => Action::Push(Box::new(DreamStatsScreen::new(self.config.clone()))),
+            2 => Action::Push(Box::new(WritingHabitsScreen::new(self.config.clone()))),
+            3 => Action::Push(Box::new(WordFreqScreen::new(self.config.clone()))),
+            _ => Action::None,
+        }
+    }
+}
+
+fn sparkline(scores: &[u64]) -> String {
+    let blocks = ["▁", "▂", "▃", "▄", "▅", "▆", "▇", "█"];
+    scores.iter()
+        .map(|&s| blocks[((s as usize).saturating_sub(1)).min(7)])
+        .collect::<Vec<_>>()
+        .join("")
 }
 
 impl Screen for StatsScreen {
@@ -26,95 +56,105 @@ impl Screen for StatsScreen {
         let area = frame.area();
         frame.render_widget(Block::default().style(theme::base_block()), area);
 
-        let data = stats::compute(&self.config.notes_dir);
-        let window = WINDOWS[self.window];
+        let data = stats::compute_rich(&self.config.notes_dir);
+        let counts = stats::count_by_category(&self.config.notes_dir);
 
-        // Take last `window` mood scores for the sparkline
-        let chart_scores: Vec<u64> = data.mood_scores
-            .iter()
-            .rev()
-            .take(window)
-            .rev()
-            .map(|&s| s as u64)
+        // 7-day combined mood sparkline (average of before+after)
+        let cutoff = Local::now().date_naive() - Duration::days(7);
+        let mood_7d: Vec<u64> = data.mood_entries.iter()
+            .filter(|e| e.date >= cutoff)
+            .flat_map(|e| {
+                let mut v = Vec::new();
+                if let Some(b) = e.before { v.push(b as u64); }
+                if let Some(a) = e.after { v.push(a as u64); }
+                v
+            })
             .collect();
+
+        let spark_7d = if mood_7d.is_empty() {
+            "no data".to_string()
+        } else {
+            sparkline(&mood_7d)
+        };
+
+        let top5: Vec<String> = data.top_words.iter().take(5)
+            .map(|(w, c)| format!("{} ({})", w, c))
+            .collect();
+        let top5_str = if top5.is_empty() {
+            "no data yet".to_string()
+        } else {
+            top5.join("  ·  ")
+        };
+
+        let avg_words = if data.total_entries() > 0 {
+            data.total_words / data.total_entries()
+        } else {
+            0
+        };
 
         let chunks = Layout::default()
             .direction(Direction::Vertical)
             .constraints([
                 Constraint::Fill(1),
-                Constraint::Length(16),
+                Constraint::Length(20),
                 Constraint::Fill(1),
             ])
             .split(area);
-
-        let avg_mood_str = data
-            .avg_mood()
-            .map(|m| format!("{:.1}", m))
-            .unwrap_or_else(|| "N/A".to_string());
-
-        let avg_color = data.avg_mood().map_or(theme::OVERLAY0, |m| {
-            if m >= 7.0 { theme::GREEN } else if m >= 4.0 { theme::LAVENDER } else { theme::RED }
-        });
 
         let mut lines: Vec<Line> = vec![
             Line::from(vec![Span::styled("STATS", theme::selected())]),
             Line::from(""),
             Line::from(vec![
-                Span::styled("entries   ", theme::dimmed()),
-                Span::styled(data.total_entries.to_string(), theme::normal()),
+                Span::styled("entries  ", theme::dimmed()),
+                Span::styled("monitoring ", theme::dimmed()),
+                Span::styled(counts[0].to_string(), theme::normal()),
+                Span::styled("  lists ", theme::dimmed()),
+                Span::styled(counts[1].to_string(), theme::normal()),
+                Span::styled("  dreams ", theme::dimmed()),
+                Span::styled(counts[2].to_string(), theme::normal()),
+                Span::styled("  freeform ", theme::dimmed()),
+                Span::styled(counts[3].to_string(), theme::normal()),
             ]),
             Line::from(vec![
-                Span::styled("words     ", theme::dimmed()),
-                Span::styled(data.total_words.to_string(), theme::normal()),
+                Span::styled("words    ", theme::dimmed()),
+                Span::styled(stats::format_number(data.total_words), theme::normal()),
+                Span::styled(" total  ·  ", theme::dimmed()),
+                Span::styled(format!("{} avg/entry", avg_words), theme::normal()),
             ]),
             Line::from(vec![
-                Span::styled("avg len   ", theme::dimmed()),
-                Span::styled(format!("{} words", data.avg_words_per_entry()), theme::normal()),
+                Span::styled("mood 7d  ", theme::dimmed()),
+                Span::styled(spark_7d, Style::default().fg(theme::LAVENDER)),
             ]),
             Line::from(vec![
-                Span::styled("avg mood  ", theme::dimmed()),
-                Span::styled(avg_mood_str, Style::default().fg(avg_color)),
+                Span::styled("top 5    ", theme::dimmed()),
+                Span::styled(top5_str, theme::normal()),
             ]),
             Line::from(""),
-            Line::from(vec![
-                Span::styled(
-                    format!("mood · last {} readings", window),
-                    theme::dimmed(),
-                ),
-            ]),
         ];
 
-        if chart_scores.is_empty() {
-            lines.push(Line::from(vec![Span::styled("  no mood data yet", theme::dimmed())]));
-        } else {
-            let bars: String = chart_scores
-                .iter()
-                .map(|&s| {
-                    let blocks = ["▁", "▂", "▃", "▄", "▅", "▆", "▇", "█"];
-                    let idx = ((s as usize).saturating_sub(1)).min(7);
-                    blocks[idx]
-                })
-                .collect::<Vec<_>>()
-                .join("");
-            lines.push(Line::from(vec![Span::styled(bars, Style::default().fg(theme::LAVENDER))]));
+        for (i, (label, shortcut)) in SUB_SCREENS.iter().enumerate() {
+            let is_sel = i == self.selected;
+            let style = if is_sel { theme::selected() } else { theme::normal() };
+            let arrow = if is_sel { "→  " } else { "   " };
+            let pad = " ".repeat(20_usize.saturating_sub(label.len()));
+            lines.push(Line::from(vec![
+                Span::styled(arrow, style),
+                Span::styled(*label, style),
+                Span::styled(format!("{}{}", pad, shortcut), theme::dimmed()),
+            ]));
         }
 
         lines.push(Line::from(""));
         lines.push(Line::from(vec![
-            Span::styled(
-                format!("t to toggle window ({}/{})", self.window + 1, WINDOWS.len()),
-                theme::dimmed(),
-            ),
+            Span::styled("j/k · enter · or press shortcut · esc to go back", theme::dimmed()),
         ]));
 
         let inner = chunks[1].inner(Margin { horizontal: 4, vertical: 0 });
         frame.render_widget(
             Paragraph::new(lines)
-                .block(
-                    Block::default()
-                        .borders(Borders::BOTTOM)
-                        .border_style(Style::default().fg(theme::SURFACE0)),
-                )
+                .block(Block::default()
+                    .borders(Borders::BOTTOM)
+                    .border_style(Style::default().fg(theme::SURFACE0)))
                 .alignment(Alignment::Left),
             inner,
         );
@@ -122,11 +162,24 @@ impl Screen for StatsScreen {
 
     fn handle_input(&mut self, key: KeyEvent) -> Action {
         match key.code {
-            KeyCode::Char('t') => {
-                self.window = (self.window + 1) % WINDOWS.len();
+            KeyCode::Char('j') | KeyCode::Down => {
+                self.selected = (self.selected + 1) % SUB_SCREENS.len();
                 Action::None
             }
+            KeyCode::Char('k') | KeyCode::Up => {
+                self.selected = self.selected.saturating_sub(1);
+                Action::None
+            }
+            KeyCode::Enter => self.activate(),
             KeyCode::Esc | KeyCode::Char('q') => Action::Pop,
+            KeyCode::Char(c) => {
+                if let Some(i) = SUB_SCREENS.iter().position(|s| s.1 == c) {
+                    self.selected = i;
+                    self.activate()
+                } else {
+                    Action::None
+                }
+            }
             _ => Action::None,
         }
     }
