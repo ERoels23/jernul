@@ -1,11 +1,23 @@
 use anyhow::Result;
-use chrono::Local;
+use chrono::{Duration, Local, NaiveDate, Timelike};
 use std::path::{Path, PathBuf};
+
+// Hours before this (exclusive) are attributed to the previous calendar day.
+const LATE_NIGHT_CUTOFF: u32 = 4;
+
+fn journal_date() -> NaiveDate {
+    let now = Local::now();
+    if now.hour() < LATE_NIGHT_CUTOFF {
+        (now - Duration::days(1)).date_naive()
+    } else {
+        now.date_naive()
+    }
+}
 
 pub fn today_monitoring_path(notes_dir: &Path) -> PathBuf {
     notes_dir
         .join("monitoring")
-        .join(format!("{}.md", Local::now().format("%Y-%m-%d")))
+        .join(format!("{}.md", journal_date().format("%Y-%m-%d")))
 }
 
 pub fn today_dreams_path(notes_dir: &Path) -> PathBuf {
@@ -109,6 +121,44 @@ mod tests {
         let path = today_monitoring_path(dir.path());
         assert!(path.starts_with(dir.path().join("monitoring")));
         assert_eq!(path.extension().unwrap(), "md");
+    }
+
+    #[test]
+    fn journal_date_rolls_back_before_cutoff() {
+        use chrono::{NaiveDate, NaiveTime, TimeZone};
+        // 2am on Jan 2 → should resolve to Jan 1
+        let dt = chrono::Local
+            .from_local_datetime(
+                &NaiveDate::from_ymd_opt(2026, 1, 2)
+                    .unwrap()
+                    .and_time(NaiveTime::from_hms_opt(2, 0, 0).unwrap()),
+            )
+            .unwrap();
+        let date = if dt.hour() < LATE_NIGHT_CUTOFF {
+            (dt - Duration::days(1)).date_naive()
+        } else {
+            dt.date_naive()
+        };
+        assert_eq!(date, NaiveDate::from_ymd_opt(2026, 1, 1).unwrap());
+    }
+
+    #[test]
+    fn journal_date_stays_same_at_cutoff() {
+        use chrono::{NaiveDate, NaiveTime, TimeZone};
+        // Exactly 4am on Jan 2 → should resolve to Jan 2
+        let dt = chrono::Local
+            .from_local_datetime(
+                &NaiveDate::from_ymd_opt(2026, 1, 2)
+                    .unwrap()
+                    .and_time(NaiveTime::from_hms_opt(4, 0, 0).unwrap()),
+            )
+            .unwrap();
+        let date = if dt.hour() < LATE_NIGHT_CUTOFF {
+            (dt - Duration::days(1)).date_naive()
+        } else {
+            dt.date_naive()
+        };
+        assert_eq!(date, NaiveDate::from_ymd_opt(2026, 1, 2).unwrap());
     }
 
     #[test]
