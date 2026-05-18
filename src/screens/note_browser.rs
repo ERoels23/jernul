@@ -78,14 +78,19 @@ impl Screen for NoteBrowser {
 
         // Categories: centered fixed-height box
         if matches!(self.level, Level::Categories) {
+            let inner_area = area.inner(Margin { horizontal: 1, vertical: 1 });
+            let hint_split = Layout::default()
+                .direction(Direction::Vertical)
+                .constraints([Constraint::Fill(1), Constraint::Length(1)])
+                .split(inner_area);
             let chunks = Layout::default()
                 .direction(Direction::Vertical)
                 .constraints([
                     Constraint::Fill(1),
-                    Constraint::Length(14),
+                    Constraint::Length(CATEGORY_NAMES.len() as u16 + 3),
                     Constraint::Fill(1),
                 ])
-                .split(area);
+                .split(hint_split[0]);
             let inner = chunks[1].inner(Margin { horizontal: 4, vertical: 0 });
             let counts = stats::count_by_category(&self.config.notes_dir);
             let mut ls = vec![
@@ -106,10 +111,6 @@ impl Screen for NoteBrowser {
                     Span::styled(format!("{}{}", pad, counts[i]), theme::dimmed()),
                 ]));
             }
-            ls.push(Line::from(""));
-            ls.push(Line::from(vec![
-                Span::styled("j/k · enter · esc to go back", theme::dimmed()),
-            ]));
             frame.render_widget(
                 Paragraph::new(ls)
                     .block(
@@ -120,6 +121,10 @@ impl Screen for NoteBrowser {
                     .alignment(Alignment::Left),
                 inner,
             );
+            frame.render_widget(
+                Paragraph::new(Line::from(Span::styled("j/k · enter · esc to go back", theme::dimmed()))),
+                hint_split[1].inner(Margin { horizontal: 4, vertical: 0 }),
+            );
             return;
         }
 
@@ -129,7 +134,7 @@ impl Screen for NoteBrowser {
             Level::Categories => unreachable!(),
         };
 
-        let inner = area.inner(Margin { horizontal: 4, vertical: 0 });
+        let inner = area.inner(Margin { horizontal: 4, vertical: 1 });
 
         // Split: scrollable list (with bottom border) on top, pinned status line at bottom
         let parts = Layout::default()
@@ -164,23 +169,15 @@ impl Screen for NoteBrowser {
             ls.push(Line::from(vec![Span::styled("  no notes found", theme::dimmed())]));
         } else {
             let end = (self.scroll_offset + list_height).min(count);
-            let div_width = inner.width as usize;
-            let mut last_date = String::new();
             for (i, path) in visible.iter().enumerate().skip(self.scroll_offset).take(end.saturating_sub(self.scroll_offset)) {
-                let date = path.file_stem()
-                    .and_then(|s| s.to_str())
-                    .unwrap_or("")
-                    .to_string();
-                if date != last_date {
-                    let fill = div_width.saturating_sub(date.len() + 4);
-                    ls.push(Line::from(Span::styled(
-                        format!("── {} {}", date, "─".repeat(fill)),
-                        theme::dimmed(),
-                    )));
-                    last_date = date;
-                }
                 let is_sel = i == sel;
-                let style = if is_sel { theme::selected() } else { theme::normal() };
+                let style = if is_sel {
+                    theme::selected()
+                } else if i % 2 == 0 {
+                    theme::normal()
+                } else {
+                    theme::dimmed()
+                };
                 let indicator = if is_sel { "→  " } else { "   " };
                 let name = Self::note_display_name(path, &category);
                 ls.push(Line::from(vec![

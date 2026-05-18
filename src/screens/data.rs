@@ -103,14 +103,19 @@ impl Screen for DataScreen {
     fn render(&mut self, frame: &mut Frame) {
         let area = frame.area();
 
+        let inner_area = area.inner(Margin { horizontal: 1, vertical: 1 });
+        let hint_split = Layout::default()
+            .direction(Direction::Vertical)
+            .constraints([Constraint::Fill(1), Constraint::Length(1)])
+            .split(inner_area);
         let chunks = Layout::default()
             .direction(Direction::Vertical)
             .constraints([
                 Constraint::Fill(1),
-                Constraint::Length(8),
+                Constraint::Length(6),
                 Constraint::Fill(1),
             ])
-            .split(area);
+            .split(hint_split[0]);
 
         let mut lines: Vec<Line> = vec![
             Line::from(vec![Span::styled("DATA", theme::selected())]),
@@ -129,18 +134,6 @@ impl Screen for DataScreen {
             ]));
         }
 
-        lines.push(Line::from(""));
-
-        if let Some((msg, ok)) = &self.status {
-            let color = if *ok { theme::LAVENDER } else { theme::RED };
-            lines.push(Line::from(vec![Span::styled(msg.as_str(), Style::default().fg(color))]));
-        } else {
-            lines.push(Line::from(vec![Span::styled(
-                "j/k · enter · or press shortcut · esc to go back",
-                theme::dimmed(),
-            )]));
-        }
-
         let inner = chunks[1].inner(Margin { horizontal: 4, vertical: 0 });
         frame.render_widget(
             Paragraph::new(lines)
@@ -149,6 +142,16 @@ impl Screen for DataScreen {
                     .border_style(Style::default().fg(theme::SURFACE0)))
                 .alignment(Alignment::Left),
             inner,
+        );
+        let hint_line = if let Some((msg, ok)) = &self.status {
+            let color = if *ok { theme::LAVENDER } else { theme::RED };
+            Line::from(Span::styled(msg.clone(), Style::default().fg(color)))
+        } else {
+            Line::from(Span::styled("j/k · enter · or press shortcut · esc to go back", theme::dimmed()))
+        };
+        frame.render_widget(
+            Paragraph::new(hint_line),
+            hint_split[1].inner(Margin { horizontal: 4, vertical: 0 }),
         );
     }
 

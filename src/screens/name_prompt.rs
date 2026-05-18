@@ -41,16 +41,19 @@ impl Screen for NamePrompt {
     fn render(&mut self, frame: &mut Frame) {
         let area = frame.area();
 
+        let inner_area = area.inner(Margin { horizontal: 1, vertical: 1 });
+        let hint_split = Layout::default()
+            .direction(Direction::Vertical)
+            .constraints([Constraint::Fill(1), Constraint::Length(1)])
+            .split(inner_area);
         let chunks = Layout::default()
             .direction(Direction::Vertical)
             .constraints([
                 Constraint::Fill(1),
-                Constraint::Length(6),
+                Constraint::Length(4),
                 Constraint::Fill(1),
             ])
-            .split(area);
-
-        let hint = "enter to confirm · leave blank for date-time name · esc to go back";
+            .split(hint_split[0]);
 
         let lines = vec![
             Line::from(vec![Span::styled(
@@ -62,8 +65,6 @@ impl Screen for NamePrompt {
                 Span::styled("→ ", theme::selected()),
                 Span::styled(self.input.as_str(), theme::normal()),
             ]),
-            Line::from(""),
-            Line::from(vec![Span::styled(hint, theme::dimmed())]),
         ];
 
         let inner = chunks[1].inner(Margin { horizontal: 4, vertical: 0 });
@@ -76,6 +77,13 @@ impl Screen for NamePrompt {
                 )
                 .alignment(Alignment::Left),
             inner,
+        );
+        frame.render_widget(
+            Paragraph::new(Line::from(Span::styled(
+                "enter to confirm · leave blank for date-time name · esc to go back",
+                theme::dimmed(),
+            ))),
+            hint_split[1].inner(Margin { horizontal: 4, vertical: 0 }),
         );
     }
 

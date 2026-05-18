@@ -85,14 +85,19 @@ impl Screen for MoodStatsScreen {
         }
         let dist_max = *before_dist.iter().max().unwrap_or(&1).max(&1);
 
+        let inner_area = area.inner(Margin { horizontal: 1, vertical: 1 });
+        let hint_split = Layout::default()
+            .direction(Direction::Vertical)
+            .constraints([Constraint::Fill(1), Constraint::Length(1)])
+            .split(inner_area);
         let chunks = Layout::default()
             .direction(Direction::Vertical)
             .constraints([
                 Constraint::Fill(1),
-                Constraint::Length(22),
+                Constraint::Length(20),
                 Constraint::Fill(1),
             ])
-            .split(area);
+            .split(hint_split[0]);
 
         let mut lines: Vec<Line> = vec![
             Line::from(vec![Span::styled(
@@ -140,11 +145,6 @@ impl Screen for MoodStatsScreen {
             }
         }
 
-        lines.push(Line::from(""));
-        lines.push(Line::from(vec![
-            Span::styled("t to cycle range · esc to go back", theme::dimmed()),
-        ]));
-
         let inner = chunks[1].inner(Margin { horizontal: 4, vertical: 0 });
         frame.render_widget(
             Paragraph::new(lines)
@@ -153,6 +153,10 @@ impl Screen for MoodStatsScreen {
                     .border_style(Style::default().fg(theme::SURFACE0)))
                 .alignment(Alignment::Left),
             inner,
+        );
+        frame.render_widget(
+            Paragraph::new(Line::from(Span::styled("t to cycle range · esc to go back", theme::dimmed()))),
+            hint_split[1].inner(Margin { horizontal: 4, vertical: 0 }),
         );
     }
 
