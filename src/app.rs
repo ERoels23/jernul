@@ -95,7 +95,6 @@ impl App {
                         terminal.clear()?;
                         notes::save_last_note(&path)?;
                         match after {
-                            AfterNvim::Stay => {}
                             AfterNvim::PopToRoot => self.screens.truncate(1),
                             AfterNvim::Push(next) => self.screens.push(next),
                         }

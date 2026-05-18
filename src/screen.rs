@@ -12,7 +12,6 @@ pub trait Screen {
 }
 
 pub enum AfterNvim {
-    Stay,
     PopToRoot,
     Push(Box<dyn Screen>),
 }
