@@ -74,7 +74,7 @@ impl Screen for MainMenu {
         let inner_area = area.inner(Margin { horizontal: 1, vertical: 1 });
         let hint_split = Layout::default()
             .direction(Direction::Vertical)
-            .constraints([Constraint::Fill(1), Constraint::Length(2)])
+            .constraints([Constraint::Fill(1), Constraint::Length(1)])
             .split(inner_area);
         let chunks = Layout::default()
             .direction(Direction::Vertical)
@@ -155,13 +155,10 @@ impl Screen for MainMenu {
             inner,
         );
         frame.render_widget(
-            Paragraph::new(vec![
-                Line::from(vec![
-                    Span::styled("   quit", theme::dimmed()),
-                    Span::styled("               esc", theme::dimmed()),
-                ]),
-                Line::from(Span::styled("j/k · enter · or press shortcut key", theme::dimmed())),
-            ]),
+            Paragraph::new(Line::from(Span::styled(
+                "j/k · enter · or press shortcut key · esc to quit",
+                theme::dimmed(),
+            ))),
             hint_split[1].inner(Margin { horizontal: 4, vertical: 0 }),
         );
 
