@@ -102,14 +102,20 @@ pub fn count_words_in_text(text: &str) -> usize {
 pub fn last_monitoring_entry(notes_dir: &Path) -> Option<Vec<String>> {
     let files = list_notes(notes_dir, "monitoring").ok()?;
     for path in files {
-        let content = std::fs::read_to_string(&path).ok()?;
+        let content = match std::fs::read_to_string(&path) {
+            Ok(c) => c,
+            Err(_) => continue,
+        };
         let lines: Vec<&str> = content.lines().collect();
 
         // Find the last line that looks like an entry header: ## HH:MM
-        let start = lines.iter().rposition(|l| {
+        let start = match lines.iter().rposition(|l| {
             l.strip_prefix("## ")
                 .map_or(false, |rest| rest.len() == 5 && rest.as_bytes().get(2) == Some(&b':'))
-        })?;
+        }) {
+            Some(s) => s,
+            None => continue,
+        };
 
         // Collect until the --- separator, cleaning markdown as we go
         let mut entry: Vec<String> = lines[start..]
