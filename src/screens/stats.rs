@@ -169,7 +169,7 @@ impl Screen for StatsScreen {
                 Action::None
             }
             KeyCode::Char('k') | KeyCode::Up => {
-                self.selected = self.selected.saturating_sub(1);
+                self.selected = self.selected.checked_sub(1).unwrap_or(SUB_SCREENS.len() - 1);
                 Action::None
             }
             KeyCode::Enter | KeyCode::Char(' ') => self.activate(),

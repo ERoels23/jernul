@@ -143,7 +143,7 @@ impl Screen for MainMenu {
                 Action::None
             }
             KeyCode::Char('k') | KeyCode::Up => {
-                self.selected = self.selected.saturating_sub(1);
+                self.selected = self.selected.checked_sub(1).unwrap_or(ITEMS.len() - 1);
                 Action::None
             }
             KeyCode::Enter | KeyCode::Char(' ') => self.activate(),

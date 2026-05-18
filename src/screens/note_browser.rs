@@ -298,7 +298,7 @@ impl Screen for NoteBrowser {
                     Action::None
                 }
                 KeyCode::Char('k') | KeyCode::Up => {
-                    self.selected = self.selected.saturating_sub(1);
+                    self.selected = self.selected.checked_sub(1).unwrap_or(CATEGORY_NAMES.len() - 1);
                     Action::None
                 }
                 KeyCode::Enter | KeyCode::Char(' ') => {
@@ -328,7 +328,11 @@ impl Screen for NoteBrowser {
                         Action::None
                     }
                     KeyCode::Char('k') | KeyCode::Up => {
-                        self.selected = self.selected.saturating_sub(1);
+                        self.selected = if count > 0 {
+                            self.selected.checked_sub(1).unwrap_or(count - 1)
+                        } else {
+                            0
+                        };
                         Action::None
                     }
                     KeyCode::Enter | KeyCode::Char(' ') => {
