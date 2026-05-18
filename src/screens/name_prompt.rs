@@ -27,10 +27,7 @@ impl NamePrompt {
         };
 
         match self.category {
-            "lists" => Action::Push(Box::new(
-                crate::screens::list_type_picker::ListTypePicker::new(name, self.config.clone()),
-            )),
-            "freeform" | "critical" => {
+            "lists" | "freeform" | "critical" => {
                 let path = notes::note_path(&self.config.notes_dir, self.category, &name);
                 notes::write_file(&path, &format!("# {}\n\n", name)).ok();
                 Action::OpenNvim { path, read_only: false, jump_to_end: true, after: AfterNvim::PopToRoot }
