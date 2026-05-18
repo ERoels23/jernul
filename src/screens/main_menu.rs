@@ -51,6 +51,14 @@ impl MainMenu {
     }
 }
 
+const LOGO: [&str; 5] = [
+    " ████  █████  ████   █   █  █   █  █    ",
+    "    █  █      █  █   ██  █  █   █  █    ",
+    "    █  ████   ████   █ █ █  █   █  █    ",
+    "█   █  █      █ █    █  ██  █   █  █    ",
+    " ███   █████  █  █   █   █   ███   █████",
+];
+
 impl Screen for MainMenu {
     fn border_title(&self) -> Option<&'static str> {
         None
@@ -68,8 +76,8 @@ impl Screen for MainMenu {
         // Inner paragraph width: full area minus 4-char margins on each side
         let pw = area.width.saturating_sub(8) as usize;
 
-        // 11 content lines + 1 bottom border = 12 (separator/quit/hint moved to pinned footer)
-        let menu_height: u16 = 12;
+        // 15 content lines + 1 bottom border = 16 (5-row logo replaces single title)
+        let menu_height: u16 = 16;
 
         let inner_area = area.inner(Margin { horizontal: 1, vertical: 1 });
         let hint_split = Layout::default()
@@ -94,8 +102,10 @@ impl Screen for MainMenu {
             ))
         };
 
-        let mut lines: Vec<Line> = vec![
-            Line::from(Span::styled("J E R N U L", theme::selected())),
+        let mut lines: Vec<Line> = LOGO.iter()
+            .map(|row| Line::from(Span::styled(*row, Style::default().fg(theme::LAVENDER))))
+            .collect();
+        lines.extend([
             Line::from(Span::styled(
                 format!("{} notes · {} words",
                     note_stats.total_entries,
@@ -105,7 +115,7 @@ impl Screen for MainMenu {
             )),
             Line::from(""),
             make_divider("JOURNAL"),
-        ];
+        ]);
 
         for (i, (label, shortcut)) in JOURNAL_ITEMS.iter().enumerate() {
             let is_sel = i == self.selected;
