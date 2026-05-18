@@ -62,7 +62,7 @@ impl Screen for MainMenu {
 
         let last_entry = notes::last_monitoring_entry(&self.config.notes_dir);
         let preview_rows = last_entry.as_ref().map_or(0, |lines| {
-            (lines.len().min(10) + 1) as u16  // content (capped at 10) + label
+            (lines.len().min(10) * 2 + 1) as u16  // *2 headroom for wrapped lines + label
         });
 
         let note_stats = stats::compute(&self.config.notes_dir);
@@ -134,7 +134,9 @@ impl Screen for MainMenu {
             }
             let preview_area = chunks[2].inner(Margin { horizontal: 4, vertical: 0 });
             frame.render_widget(
-                Paragraph::new(preview).alignment(Alignment::Left),
+                Paragraph::new(preview)
+                    .alignment(Alignment::Left)
+                    .wrap(ratatui::widgets::Wrap { trim: false }),
                 preview_area,
             );
         }
