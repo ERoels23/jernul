@@ -128,8 +128,17 @@ impl Screen for NoteBrowser {
         };
 
         let inner = area.inner(Margin { horizontal: 4, vertical: 0 });
-        // 2 header lines (title + blank) + 2 footer lines (blank + hint) = 4 reserved
-        let list_height = (inner.height as usize).saturating_sub(4);
+
+        // Split: scrollable list (with bottom border) on top, pinned status line at bottom
+        let parts = Layout::default()
+            .direction(Direction::Vertical)
+            .constraints([Constraint::Fill(1), Constraint::Length(1)])
+            .split(inner);
+        let list_area = parts[0];
+        let status_area = parts[1];
+
+        // list_area height - 1 (border) - 2 (title + blank) = rows available for items
+        let list_height = (list_area.height as usize).saturating_sub(3);
 
         let visible = self.visible_notes(&all_notes);
         let count = visible.len();
@@ -165,38 +174,6 @@ impl Screen for NoteBrowser {
             }
         }
 
-        ls.push(Line::from(""));
-        if self.pending_delete {
-            let name = visible.get(sel)
-                .map(|p| Self::note_display_name(p, &category))
-                .unwrap_or_default();
-            ls.push(Line::from(vec![
-                Span::styled("delete ", Style::default().fg(theme::RED)),
-                Span::styled(format!("\"{}\"", name), theme::normal()),
-                Span::styled("? y to confirm, any other key to cancel", theme::dimmed()),
-            ]));
-        } else if self.filtering {
-            ls.push(Line::from(vec![
-                Span::styled("/", theme::selected()),
-                Span::styled(self.filter.as_str(), theme::normal()),
-                Span::styled("█", theme::selected()),
-            ]));
-        } else if self.renaming {
-            ls.push(Line::from(vec![
-                Span::styled("rename: ", theme::selected()),
-                Span::styled(self.rename_input.as_str(), theme::normal()),
-                Span::styled("█", theme::selected()),
-            ]));
-        } else if supports_rename(&category) {
-            ls.push(Line::from(vec![
-                Span::styled("j/k · enter · d to delete · r to rename · / to filter · esc to go back", theme::dimmed()),
-            ]));
-        } else {
-            ls.push(Line::from(vec![
-                Span::styled("j/k · enter · d to delete · / to filter · esc to go back", theme::dimmed()),
-            ]));
-        }
-
         frame.render_widget(
             Paragraph::new(ls)
                 .block(
@@ -205,8 +182,44 @@ impl Screen for NoteBrowser {
                         .border_style(Style::default().fg(theme::SURFACE0)),
                 )
                 .alignment(Alignment::Left),
-            inner,
+            list_area,
         );
+
+        // Status line: always rendered in its own row, never scrolled away
+        let status_line = if self.pending_delete {
+            let name = visible.get(sel)
+                .map(|p| Self::note_display_name(p, &category))
+                .unwrap_or_default();
+            Line::from(vec![
+                Span::styled("delete ", Style::default().fg(theme::RED)),
+                Span::styled(format!("\"{}\"", name), theme::normal()),
+                Span::styled("? y to confirm, any other key to cancel", theme::dimmed()),
+            ])
+        } else if self.filtering {
+            Line::from(vec![
+                Span::styled("/", theme::selected()),
+                Span::styled(self.filter.as_str(), theme::normal()),
+                Span::styled("█", theme::selected()),
+            ])
+        } else if self.renaming {
+            Line::from(vec![
+                Span::styled("rename: ", theme::selected()),
+                Span::styled(self.rename_input.as_str(), theme::normal()),
+                Span::styled("█", theme::selected()),
+            ])
+        } else if supports_rename(&category) {
+            Line::from(vec![Span::styled(
+                "j/k · enter · d to delete · r to rename · / to filter · esc to go back",
+                theme::dimmed(),
+            )])
+        } else {
+            Line::from(vec![Span::styled(
+                "j/k · enter · d to delete · / to filter · esc to go back",
+                theme::dimmed(),
+            )])
+        };
+
+        frame.render_widget(Paragraph::new(status_line), status_area);
     }
 
     fn handle_input(&mut self, key: KeyEvent) -> Action {
