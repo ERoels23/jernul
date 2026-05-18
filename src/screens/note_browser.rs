@@ -151,10 +151,12 @@ impl Screen for NoteBrowser {
         let count = visible.len();
         let sel = self.selected.min(count.saturating_sub(1));
 
+        // With dividers between items, visible capacity is roughly half of list_height
+        let item_capacity = (list_height + 1) / 2;
         if sel < self.scroll_offset {
             self.scroll_offset = sel;
-        } else if list_height > 0 && sel >= self.scroll_offset + list_height {
-            self.scroll_offset = sel + 1 - list_height;
+        } else if item_capacity > 0 && sel >= self.scroll_offset + item_capacity {
+            self.scroll_offset = sel + 1 - item_capacity;
         }
 
         let mut ls = vec![
@@ -168,22 +170,28 @@ impl Screen for NoteBrowser {
         if visible.is_empty() {
             ls.push(Line::from(vec![Span::styled("  no notes found", theme::dimmed())]));
         } else {
-            let end = (self.scroll_offset + list_height).min(count);
-            for (i, path) in visible.iter().enumerate().skip(self.scroll_offset).take(end.saturating_sub(self.scroll_offset)) {
-                let is_sel = i == sel;
-                let style = if is_sel {
-                    theme::selected()
-                } else if i % 2 == 0 {
-                    theme::normal()
-                } else {
-                    theme::dimmed()
-                };
+            let divider = Line::from(Span::styled(
+                "─".repeat(inner.width as usize),
+                Style::default().fg(theme::SURFACE0),
+            ));
+            let mut rendered = 0;
+            let mut idx = self.scroll_offset;
+            while idx < count && rendered < list_height {
+                let path = &visible[idx];
+                let is_sel = idx == sel;
+                let style = if is_sel { theme::selected() } else { theme::normal() };
                 let indicator = if is_sel { "→  " } else { "   " };
                 let name = Self::note_display_name(path, &category);
                 ls.push(Line::from(vec![
                     Span::styled(indicator, style),
                     Span::styled(name, style),
                 ]));
+                rendered += 1;
+                if idx + 1 < count && rendered < list_height {
+                    ls.push(divider.clone());
+                    rendered += 1;
+                }
+                idx += 1;
             }
         }
 

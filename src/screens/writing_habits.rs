@@ -10,12 +10,13 @@ use chrono::{Duration, Local, NaiveDate, Datelike};
 use crate::{config::Config, screen::{Action, Screen}, stats, theme};
 
 pub struct WritingHabitsScreen {
-    config: Config,
+    data: stats::RichStats,
 }
 
 impl WritingHabitsScreen {
     pub fn new(config: Config) -> Self {
-        Self { config }
+        let data = stats::compute_rich(&config.notes_dir);
+        Self { data }
     }
 }
 
@@ -42,7 +43,7 @@ impl Screen for WritingHabitsScreen {
     fn render(&mut self, frame: &mut Frame) {
         let area = frame.area();
 
-        let data = stats::compute_rich(&self.config.notes_dir);
+        let data = &self.data;
         let today = Local::now().date_naive();
 
         let inner_area = area.inner(Margin { horizontal: 1, vertical: 1 });

@@ -25,11 +25,15 @@ const SUB_SCREENS: &[(&str, char)] = &[
 pub struct StatsScreen {
     config: Config,
     selected: usize,
+    data: stats::RichStats,
+    counts: [usize; 5],
 }
 
 impl StatsScreen {
     pub fn new(config: Config) -> Self {
-        Self { config, selected: 0 }
+        let data = stats::compute_rich(&config.notes_dir);
+        let counts = stats::count_by_category(&config.notes_dir);
+        Self { config, selected: 0, data, counts }
     }
 
     fn activate(&self) -> Action {
@@ -55,8 +59,8 @@ impl Screen for StatsScreen {
     fn render(&mut self, frame: &mut Frame) {
         let area = frame.area();
 
-        let data = stats::compute_rich(&self.config.notes_dir);
-        let counts = stats::count_by_category(&self.config.notes_dir);
+        let data = &self.data;
+        let counts = &self.counts;
 
         // 7-day combined mood sparkline (average of before+after)
         let cutoff = Local::now().date_naive() - Duration::days(7);

@@ -68,9 +68,14 @@ impl Screen for MainMenu {
         // Inner paragraph width: full area minus 4-char margins on each side
         let pw = area.width.saturating_sub(8) as usize;
 
-        // 14 content lines + 1 bottom border = 15
-        let menu_height: u16 = 15;
+        // 11 content lines + 1 bottom border = 12 (separator/quit/hint moved to pinned footer)
+        let menu_height: u16 = 12;
 
+        let inner_area = area.inner(Margin { horizontal: 1, vertical: 1 });
+        let hint_split = Layout::default()
+            .direction(Direction::Vertical)
+            .constraints([Constraint::Fill(1), Constraint::Length(2)])
+            .split(inner_area);
         let chunks = Layout::default()
             .direction(Direction::Vertical)
             .constraints([
@@ -79,7 +84,7 @@ impl Screen for MainMenu {
                 Constraint::Length(preview_rows),
                 Constraint::Fill(1),
             ])
-            .split(area);
+            .split(hint_split[0]);
 
         let make_divider = |label: &str| -> Line {
             let fill = pw.saturating_sub(label.len() + 4);
@@ -88,7 +93,6 @@ impl Screen for MainMenu {
                 theme::dimmed(),
             ))
         };
-        let separator = Line::from(Span::styled("─".repeat(pw), theme::dimmed()));
 
         let mut lines: Vec<Line> = vec![
             Line::from(Span::styled("J E R N U L", theme::selected())),
@@ -139,16 +143,6 @@ impl Screen for MainMenu {
             ]));
         }
 
-        lines.push(separator);
-        lines.push(Line::from(vec![
-            Span::styled("   quit", theme::dimmed()),
-            Span::styled("               esc", theme::dimmed()),
-        ]));
-        lines.push(Line::from(Span::styled(
-            "j/k · enter · or press shortcut key",
-            theme::dimmed(),
-        )));
-
         let inner = chunks[1].inner(Margin { horizontal: 4, vertical: 0 });
         frame.render_widget(
             Paragraph::new(lines)
@@ -159,6 +153,16 @@ impl Screen for MainMenu {
                 )
                 .alignment(Alignment::Left),
             inner,
+        );
+        frame.render_widget(
+            Paragraph::new(vec![
+                Line::from(vec![
+                    Span::styled("   quit", theme::dimmed()),
+                    Span::styled("               esc", theme::dimmed()),
+                ]),
+                Line::from(Span::styled("j/k · enter · or press shortcut key", theme::dimmed())),
+            ]),
+            hint_split[1].inner(Margin { horizontal: 4, vertical: 0 }),
         );
 
         if let Some(entry) = last_entry {

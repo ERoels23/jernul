@@ -30,13 +30,14 @@ impl DateRange {
 }
 
 pub struct MoodStatsScreen {
-    config: Config,
     range: DateRange,
+    data: stats::RichStats,
 }
 
 impl MoodStatsScreen {
     pub fn new(config: Config) -> Self {
-        Self { config, range: DateRange::Days7 }
+        let data = stats::compute_rich(&config.notes_dir);
+        Self { range: DateRange::Days7, data }
     }
 }
 
@@ -52,7 +53,7 @@ impl Screen for MoodStatsScreen {
     fn render(&mut self, frame: &mut Frame) {
         let area = frame.area();
 
-        let data = stats::compute_rich(&self.config.notes_dir);
+        let data = &self.data;
 
         let filtered: Vec<&stats::MoodEntry> = match self.range {
             DateRange::Days7 => {

@@ -9,12 +9,13 @@ use ratatui::{
 use crate::{config::Config, screen::{Action, Screen}, stats, theme};
 
 pub struct WordFreqScreen {
-    config: Config,
+    data: stats::RichStats,
 }
 
 impl WordFreqScreen {
     pub fn new(config: Config) -> Self {
-        Self { config }
+        let data = stats::compute_rich(&config.notes_dir);
+        Self { data }
     }
 }
 
@@ -22,7 +23,7 @@ impl Screen for WordFreqScreen {
     fn render(&mut self, frame: &mut Frame) {
         let area = frame.area();
 
-        let data = stats::compute_rich(&self.config.notes_dir);
+        let data = &self.data;
 
         let inner_area = area.inner(Margin { horizontal: 1, vertical: 1 });
         let hint_split = Layout::default()
