@@ -7,7 +7,7 @@ Launches neovim for all editing.
 <img width="1274" height="539" alt="JERNULstatsmenu" src="https://github.com/user-attachments/assets/c90487a5-c6f5-4ea3-b6c6-1e4e337f529b" />
 
 Features:
-- features 5 different note categories:
+- 5 different note categories:
   - Monitoring: used for daily/hourly mood tracking and stream-of-consciousness journaling
   - Lists: I love making lots of lists, this is where I keep them
   - Dreams: used for dream journaling, asks questions about the dream
