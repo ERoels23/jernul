@@ -8,14 +8,18 @@ use ratatui::{
 };
 use crate::{config::Config, notes, screen::{Action, Screen}, stats, theme};
 
-const ITEMS: &[(&str, char)] = &[
+const JOURNAL_ITEMS: &[(&str, char)] = &[
     ("quick monitoring", 'q'),
-    ("new note",   'n'),
-    ("view notes", 'v'),
-    ("stats",      's'),
-    ("last note",  'l'),
-    ("data",       'd'),
+    ("new note",         'n'),
+    ("view notes",       'v'),
 ];
+
+const TOOL_ITEMS: &[(&str, char)] = &[
+    ("stats", 's'),
+    ("data",  'd'),
+];
+
+const TOTAL_ITEMS: usize = JOURNAL_ITEMS.len() + TOOL_ITEMS.len();
 
 pub struct MainMenu {
     selected: usize,
@@ -39,15 +43,7 @@ impl MainMenu {
             3 => Action::Push(Box::new(
                 crate::screens::stats::StatsScreen::new(self.config.clone())
             )),
-            4 => crate::notes::load_last_note()
-                    .map(|path| Action::OpenNvim {
-                        path,
-                        read_only: false,
-                        jump_to_end: true,
-                        after: crate::screen::AfterNvim::Stay,
-                    })
-                    .unwrap_or(Action::None),
-            5 => Action::Push(Box::new(
+            4 => Action::Push(Box::new(
                 crate::screens::data::DataScreen::new(self.config.clone())
             )),
             _ => Action::None,
@@ -56,18 +52,25 @@ impl MainMenu {
 }
 
 impl Screen for MainMenu {
+    fn border_title(&self) -> Option<&'static str> {
+        None
+    }
+
     fn render(&mut self, frame: &mut Frame) {
         let area = frame.area();
 
         let last_entry = notes::last_monitoring_entry(&self.config.notes_dir);
         let preview_rows = last_entry.as_ref().map_or(0, |lines| {
-            (lines.len().min(10) + 1) as u16  // content lines + label
+            (lines.len().min(10) + 1) as u16
         });
-
         let note_stats = stats::compute(&self.config.notes_dir);
 
-        let row_count = ITEMS.len() as u16 + 3; // items + quit + blank + hint
-        let menu_height = row_count + 3;         // title + stats line + blank
+        // Inner paragraph width: full area minus 4-char margins on each side
+        let pw = area.width.saturating_sub(8) as usize;
+
+        // 14 content lines + 1 bottom border = 15
+        let menu_height: u16 = 15;
+
         let chunks = Layout::default()
             .direction(Direction::Vertical)
             .constraints([
@@ -78,38 +81,73 @@ impl Screen for MainMenu {
             ])
             .split(area);
 
+        let make_divider = |label: &str| -> Line {
+            let fill = pw.saturating_sub(label.len() + 4);
+            Line::from(Span::styled(
+                format!("── {} {}", label, "─".repeat(fill)),
+                theme::dimmed(),
+            ))
+        };
+        let separator = Line::from(Span::styled("─".repeat(pw), theme::dimmed()));
+
         let mut lines: Vec<Line> = vec![
-            Line::from(vec![Span::styled("J E R N U L", theme::selected())]),
-            Line::from(vec![Span::styled(
+            Line::from(Span::styled("J E R N U L", theme::selected())),
+            Line::from(Span::styled(
                 format!("{} notes · {} words",
                     note_stats.total_entries,
                     stats::format_number(note_stats.total_words),
                 ),
                 theme::dimmed(),
-            )]),
+            )),
             Line::from(""),
+            make_divider("JOURNAL"),
         ];
 
-        for (i, (label, shortcut)) in ITEMS.iter().enumerate() {
+        for (i, (label, shortcut)) in JOURNAL_ITEMS.iter().enumerate() {
             let is_sel = i == self.selected;
+            let indicator = if is_sel {
+                Span::styled("■  ", Style::default().fg(theme::GREEN))
+            } else {
+                Span::styled("   ", theme::normal())
+            };
             let style = if is_sel { theme::selected() } else { theme::normal() };
-            let arrow = if is_sel { "→  " } else { "   " };
             let pad = " ".repeat(22_usize.saturating_sub(label.len()));
             lines.push(Line::from(vec![
-                Span::styled(arrow, style),
+                indicator,
                 Span::styled(*label, style),
                 Span::styled(format!("{}{}", pad, shortcut), theme::dimmed()),
             ]));
         }
 
+        lines.push(Line::from(""));
+        lines.push(make_divider("TOOLS"));
+
+        for (i, (label, shortcut)) in TOOL_ITEMS.iter().enumerate() {
+            let idx = JOURNAL_ITEMS.len() + i;
+            let is_sel = idx == self.selected;
+            let indicator = if is_sel {
+                Span::styled("■  ", Style::default().fg(theme::GREEN))
+            } else {
+                Span::styled("   ", theme::normal())
+            };
+            let style = if is_sel { theme::selected() } else { theme::normal() };
+            let pad = " ".repeat(22_usize.saturating_sub(label.len()));
+            lines.push(Line::from(vec![
+                indicator,
+                Span::styled(*label, style),
+                Span::styled(format!("{}{}", pad, shortcut), theme::dimmed()),
+            ]));
+        }
+
+        lines.push(separator);
         lines.push(Line::from(vec![
             Span::styled("   quit", theme::dimmed()),
             Span::styled("               esc", theme::dimmed()),
         ]));
-        lines.push(Line::from(""));
-        lines.push(Line::from(vec![
-            Span::styled("j/k · enter · or press shortcut key", theme::dimmed()),
-        ]));
+        lines.push(Line::from(Span::styled(
+            "j/k · enter · or press shortcut key",
+            theme::dimmed(),
+        )));
 
         let inner = chunks[1].inner(Margin { horizontal: 4, vertical: 0 });
         frame.render_widget(
@@ -125,12 +163,14 @@ impl Screen for MainMenu {
 
         if let Some(entry) = last_entry {
             let preview_area = chunks[2].inner(Margin { horizontal: 2, vertical: 0 });
+            let max_w = preview_area.width as usize;
             let mut preview: Vec<Line> = vec![
-                Line::from(vec![Span::styled("last entry", theme::dimmed())]),
+                Line::from(Span::styled("last entry", theme::dimmed())),
             ];
             for (i, line) in entry.iter().take(10).enumerate() {
                 let style = if i == 0 { theme::selected() } else { theme::normal() };
-                preview.push(Line::from(vec![Span::styled(line.as_str(), style)]));
+                let truncated: String = line.chars().take(max_w).collect();
+                preview.push(Line::from(Span::styled(truncated, style)));
             }
             frame.render_widget(
                 Paragraph::new(preview).alignment(Alignment::Left),
@@ -142,17 +182,18 @@ impl Screen for MainMenu {
     fn handle_input(&mut self, key: KeyEvent) -> Action {
         match key.code {
             KeyCode::Char('j') | KeyCode::Down => {
-                self.selected = (self.selected + 1) % ITEMS.len();
+                self.selected = (self.selected + 1) % TOTAL_ITEMS;
                 Action::None
             }
             KeyCode::Char('k') | KeyCode::Up => {
-                self.selected = self.selected.checked_sub(1).unwrap_or(ITEMS.len() - 1);
+                self.selected = self.selected.checked_sub(1).unwrap_or(TOTAL_ITEMS - 1);
                 Action::None
             }
             KeyCode::Enter | KeyCode::Char(' ') => self.activate(),
             KeyCode::Esc => Action::Quit,
             KeyCode::Char(c) => {
-                if let Some(i) = ITEMS.iter().position(|item| item.1 == c) {
+                let mut all_items = JOURNAL_ITEMS.iter().chain(TOOL_ITEMS.iter());
+                if let Some(i) = all_items.position(|item| item.1 == c) {
                     self.selected = i;
                     self.activate()
                 } else {
