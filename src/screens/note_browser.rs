@@ -94,12 +94,15 @@ impl Screen for NoteBrowser {
             ];
             for (i, cat) in CATEGORY_NAMES.iter().enumerate() {
                 let is_sel = i == self.selected;
-                let style = if is_sel { theme::selected() } else { theme::normal() };
-                let arrow = if is_sel { "→  " } else { "   " };
+                let indicator = if is_sel {
+                    Span::styled("■  ", Style::default().fg(theme::GREEN))
+                } else {
+                    Span::styled("   ", theme::normal())
+                };
                 let pad = " ".repeat(16_usize.saturating_sub(cat.len()));
                 ls.push(Line::from(vec![
-                    Span::styled(arrow, style),
-                    Span::styled(*cat, style),
+                    indicator,
+                    Span::styled(*cat, theme::category_color(cat)),
                     Span::styled(format!("{}{}", pad, counts[i]), theme::dimmed()),
                 ]));
             }
@@ -150,10 +153,10 @@ impl Screen for NoteBrowser {
         }
 
         let mut ls = vec![
-            Line::from(vec![Span::styled(
-                format!("VIEW NOTES · {}", category.to_uppercase()),
-                theme::selected(),
-            )]),
+            Line::from(vec![
+                Span::styled("VIEW NOTES · ", theme::dimmed()),
+                Span::styled(category.to_uppercase(), theme::category_color(&category)),
+            ]),
             Line::from(""),
         ];
 
@@ -161,13 +164,27 @@ impl Screen for NoteBrowser {
             ls.push(Line::from(vec![Span::styled("  no notes found", theme::dimmed())]));
         } else {
             let end = (self.scroll_offset + list_height).min(count);
+            let div_width = inner.width as usize;
+            let mut last_date = String::new();
             for (i, path) in visible.iter().enumerate().skip(self.scroll_offset).take(end.saturating_sub(self.scroll_offset)) {
+                let date = path.file_stem()
+                    .and_then(|s| s.to_str())
+                    .unwrap_or("")
+                    .to_string();
+                if date != last_date {
+                    let fill = div_width.saturating_sub(date.len() + 4);
+                    ls.push(Line::from(Span::styled(
+                        format!("── {} {}", date, "─".repeat(fill)),
+                        theme::dimmed(),
+                    )));
+                    last_date = date;
+                }
                 let is_sel = i == sel;
                 let style = if is_sel { theme::selected() } else { theme::normal() };
-                let arrow = if is_sel { "→  " } else { "   " };
+                let indicator = if is_sel { "→  " } else { "   " };
                 let name = Self::note_display_name(path, &category);
                 ls.push(Line::from(vec![
-                    Span::styled(arrow, style),
+                    Span::styled(indicator, style),
                     Span::styled(name, style),
                 ]));
             }
