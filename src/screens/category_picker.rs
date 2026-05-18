@@ -80,7 +80,7 @@ impl Screen for CategoryPicker {
                 self.selected = self.selected.saturating_sub(1);
                 Action::None
             }
-            KeyCode::Enter => {
+            KeyCode::Enter | KeyCode::Char(' ') => {
                 crate::categories::build_action(CATEGORY_NAMES[self.selected], &self.config)
             }
             KeyCode::Esc => Action::Pop,

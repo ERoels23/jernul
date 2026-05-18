@@ -146,7 +146,7 @@ impl Screen for MainMenu {
                 self.selected = self.selected.saturating_sub(1);
                 Action::None
             }
-            KeyCode::Enter => self.activate(),
+            KeyCode::Enter | KeyCode::Char(' ') => self.activate(),
             KeyCode::Esc => Action::Quit,
             KeyCode::Char(c) => {
                 if let Some(i) = ITEMS.iter().position(|item| item.1 == c) {

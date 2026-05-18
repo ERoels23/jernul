@@ -172,7 +172,7 @@ impl Screen for StatsScreen {
                 self.selected = self.selected.saturating_sub(1);
                 Action::None
             }
-            KeyCode::Enter => self.activate(),
+            KeyCode::Enter | KeyCode::Char(' ') => self.activate(),
             KeyCode::Esc | KeyCode::Char('q') => Action::Pop,
             KeyCode::Char(c) => {
                 if let Some(i) = SUB_SCREENS.iter().position(|s| s.1 == c) {

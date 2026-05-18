@@ -90,7 +90,7 @@ impl Screen for ListTypePicker {
                 self.selected = self.selected.saturating_sub(1);
                 Action::None
             }
-            KeyCode::Enter => self.confirm(),
+            KeyCode::Enter | KeyCode::Char(' ') => self.confirm(),
             KeyCode::Esc => Action::Pop,
             _ => Action::None,
         }

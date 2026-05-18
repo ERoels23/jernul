@@ -242,7 +242,7 @@ impl Screen for NoteBrowser {
                     self.selected = self.selected.saturating_sub(1);
                     Action::None
                 }
-                KeyCode::Enter => {
+                KeyCode::Enter | KeyCode::Char(' ') => {
                     let category = CATEGORY_NAMES[self.selected].to_string();
                     let all_notes = notes::list_notes(&self.config.notes_dir, &category)
                         .unwrap_or_default();
@@ -271,7 +271,7 @@ impl Screen for NoteBrowser {
                         self.selected = self.selected.saturating_sub(1);
                         Action::None
                     }
-                    KeyCode::Enter => {
+                    KeyCode::Enter | KeyCode::Char(' ') => {
                         if count == 0 { return Action::None; }
                         let path = visible[self.selected].clone();
                         Action::OpenNvim { path, read_only: false, jump_to_end: false, after: AfterNvim::PopToRoot }
