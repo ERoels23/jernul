@@ -5,6 +5,10 @@ use ratatui::Frame;
 pub trait Screen {
     fn render(&mut self, frame: &mut Frame);
     fn handle_input(&mut self, key: KeyEvent) -> Action;
+
+    fn border_title(&self) -> Option<&'static str> {
+        Some("JERNUL")
+    }
 }
 
 pub enum AfterNvim {

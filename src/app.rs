@@ -6,8 +6,14 @@ use crossterm::{
     execute,
     terminal::{disable_raw_mode, enable_raw_mode, EnterAlternateScreen, LeaveAlternateScreen},
 };
-use ratatui::{backend::CrosstermBackend, Terminal};
-use crate::{config::Config, notes, screen::{Action, AfterNvim, Screen}};
+use ratatui::{
+    backend::CrosstermBackend,
+    style::Style,
+    text::Span,
+    widgets::{Block, BorderType, Borders},
+    Terminal,
+};
+use crate::{config::Config, notes, screen::{Action, AfterNvim, Screen}, theme};
 
 pub struct App {
     screens: Vec<Box<dyn Screen>>,
@@ -45,7 +51,23 @@ impl App {
         loop {
             {
                 let screen = self.screens.last_mut().expect("screen stack empty");
-                terminal.draw(|frame| screen.render(frame))?;
+                terminal.draw(|frame| {
+                    let area = frame.area();
+                    let title = screen.border_title();
+                    let mut block = Block::default()
+                        .borders(Borders::ALL)
+                        .border_type(BorderType::Rounded)
+                        .border_style(Style::default().fg(theme::LAVENDER))
+                        .style(theme::base_block());
+                    if let Some(t) = title {
+                        block = block.title(Span::styled(
+                            format!(" {} ", t),
+                            Style::default().fg(theme::BASE).bg(theme::LAVENDER),
+                        ));
+                    }
+                    frame.render_widget(block, area);
+                    screen.render(frame);
+                })?;
             }
 
             if let Event::Key(key) = event::read()? {
