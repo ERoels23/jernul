@@ -41,7 +41,6 @@ fn calendar_rows(entry_dates: &std::collections::BTreeSet<NaiveDate>) -> Vec<Vec
 impl Screen for WritingHabitsScreen {
     fn render(&mut self, frame: &mut Frame) {
         let area = frame.area();
-        frame.render_widget(Block::default().style(theme::base_block()), area);
 
         let data = stats::compute_rich(&self.config.notes_dir);
         let today = Local::now().date_naive();

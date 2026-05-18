@@ -58,11 +58,10 @@ impl MainMenu {
 impl Screen for MainMenu {
     fn render(&mut self, frame: &mut Frame) {
         let area = frame.area();
-        frame.render_widget(Block::default().style(theme::base_block()), area);
 
         let last_entry = notes::last_monitoring_entry(&self.config.notes_dir);
         let preview_rows = last_entry.as_ref().map_or(0, |lines| {
-            (lines.len().min(10) * 2 + 1) as u16  // *2 headroom for wrapped lines + label
+            (lines.len().min(10) + 1) as u16  // content lines + label
         });
 
         let note_stats = stats::compute(&self.config.notes_dir);
@@ -125,6 +124,7 @@ impl Screen for MainMenu {
         );
 
         if let Some(entry) = last_entry {
+            let preview_area = chunks[2].inner(Margin { horizontal: 2, vertical: 0 });
             let mut preview: Vec<Line> = vec![
                 Line::from(vec![Span::styled("last entry", theme::dimmed())]),
             ];
@@ -132,11 +132,8 @@ impl Screen for MainMenu {
                 let style = if i == 0 { theme::selected() } else { theme::normal() };
                 preview.push(Line::from(vec![Span::styled(line.as_str(), style)]));
             }
-            let preview_area = chunks[2].inner(Margin { horizontal: 4, vertical: 0 });
             frame.render_widget(
-                Paragraph::new(preview)
-                    .alignment(Alignment::Left)
-                    .wrap(ratatui::widgets::Wrap { trim: false }),
+                Paragraph::new(preview).alignment(Alignment::Left),
                 preview_area,
             );
         }

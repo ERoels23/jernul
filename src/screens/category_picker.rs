@@ -22,7 +22,6 @@ impl CategoryPicker {
 impl Screen for CategoryPicker {
     fn render(&mut self, frame: &mut Frame) {
         let area = frame.area();
-        frame.render_widget(Block::default().style(theme::base_block()), area);
 
         let counts = stats::count_by_category(&self.config.notes_dir);
 

@@ -75,7 +75,6 @@ impl NoteBrowser {
 impl Screen for NoteBrowser {
     fn render(&mut self, frame: &mut Frame) {
         let area = frame.area();
-        frame.render_widget(Block::default().style(theme::base_block()), area);
 
         // Categories: centered fixed-height box
         if matches!(self.level, Level::Categories) {

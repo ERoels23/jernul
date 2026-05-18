@@ -21,7 +21,6 @@ impl WordFreqScreen {
 impl Screen for WordFreqScreen {
     fn render(&mut self, frame: &mut Frame) {
         let area = frame.area();
-        frame.render_widget(Block::default().style(theme::base_block()), area);
 
         let data = stats::compute_rich(&self.config.notes_dir);
 

@@ -54,7 +54,6 @@ fn sparkline(scores: &[u64]) -> String {
 impl Screen for StatsScreen {
     fn render(&mut self, frame: &mut Frame) {
         let area = frame.area();
-        frame.render_widget(Block::default().style(theme::base_block()), area);
 
         let data = stats::compute_rich(&self.config.notes_dir);
         let counts = stats::count_by_category(&self.config.notes_dir);

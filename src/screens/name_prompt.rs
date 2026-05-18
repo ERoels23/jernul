@@ -40,7 +40,6 @@ impl NamePrompt {
 impl Screen for NamePrompt {
     fn render(&mut self, frame: &mut Frame) {
         let area = frame.area();
-        frame.render_widget(Block::default().style(theme::base_block()), area);
 
         let chunks = Layout::default()
             .direction(Direction::Vertical)
