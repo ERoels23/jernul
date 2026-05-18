@@ -41,12 +41,15 @@ impl Screen for CategoryPicker {
 
         for (i, cat) in CATEGORY_NAMES.iter().enumerate() {
             let is_sel = i == self.selected;
-            let style = if is_sel { theme::selected() } else { theme::normal() };
-            let arrow = if is_sel { "→  " } else { "   " };
+            let indicator = if is_sel {
+                Span::styled("■  ", Style::default().fg(theme::GREEN))
+            } else {
+                Span::styled("   ", theme::normal())
+            };
             let pad = " ".repeat(16_usize.saturating_sub(cat.len()));
             lines.push(Line::from(vec![
-                Span::styled(arrow, style),
-                Span::styled(*cat, style),
+                indicator,
+                Span::styled(*cat, theme::category_color(cat)),
                 Span::styled(format!("{}{}", pad, counts[i]), theme::dimmed()),
             ]));
         }
