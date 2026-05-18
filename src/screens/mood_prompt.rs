@@ -11,7 +11,7 @@ use crate::{config::Config, notes, screen::{Action, AfterNvim, Screen}, theme};
 
 pub enum MoodKind {
     Pre,
-    Post,
+    Post { pre_mood: String },
 }
 
 pub struct MoodPrompt {
@@ -26,14 +26,14 @@ impl MoodPrompt {
         Self { kind: MoodKind::Pre, path, input: String::new(), config }
     }
 
-    pub fn post(path: PathBuf, config: Config) -> Self {
-        Self { kind: MoodKind::Post, path, input: String::new(), config }
+    fn post(path: PathBuf, config: Config, pre_mood: String) -> Self {
+        Self { kind: MoodKind::Post { pre_mood }, path, input: String::new(), config }
     }
 
     fn label(&self) -> &str {
         match self.kind {
-            MoodKind::Pre  => "Mood before:",
-            MoodKind::Post => "Mood after: ",
+            MoodKind::Pre        => "Mood before:",
+            MoodKind::Post { .. } => "Mood after: ",
         }
     }
 
@@ -44,15 +44,11 @@ impl MoodPrompt {
             self.input.trim().to_string()
         };
 
-        match self.kind {
+        match &self.kind {
             MoodKind::Pre => {
-                let header = format!(
-                    "## {}\nmoodI: {}\n",
-                    chrono::Local::now().format("%H:%M"),
-                    value
-                );
+                let header = format!("## {}\n", chrono::Local::now().format("%H:%M"));
                 notes::append_to_file(&self.path, &header).ok();
-                let post = Box::new(MoodPrompt::post(self.path.clone(), self.config.clone()));
+                let post = Box::new(MoodPrompt::post(self.path.clone(), self.config.clone(), value));
                 Action::OpenNvim {
                     path: self.path.clone(),
                     read_only: false,
@@ -60,8 +56,8 @@ impl MoodPrompt {
                     after: AfterNvim::Push(post),
                 }
             }
-            MoodKind::Post => {
-                let footer = format!("moodF: {}\n\n---\n\n", value);
+            MoodKind::Post { pre_mood } => {
+                let footer = format!("{} => {}\n\n---\n\n", pre_mood, value);
                 notes::append_to_file(&self.path, &footer).ok();
                 Action::PopToRoot
             }

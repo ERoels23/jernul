@@ -234,6 +234,12 @@ fn parse_monitoring_content(
             cur_before = rest.trim().parse::<u8>().ok().filter(|&n| (1..=10).contains(&n));
         } else if let Some(rest) = line.trim().strip_prefix("moodF:") {
             cur_after = rest.trim().parse::<u8>().ok().filter(|&n| (1..=10).contains(&n));
+        } else if line.trim().contains("=>") {
+            let mut parts = line.trim().splitn(2, "=>");
+            let pre = parts.next().and_then(|s| s.trim().parse::<u8>().ok()).filter(|&n| (1..=10).contains(&n));
+            let post = parts.next().and_then(|s| s.trim().parse::<u8>().ok()).filter(|&n| (1..=10).contains(&n));
+            if pre.is_some() { cur_before = pre; }
+            if post.is_some() { cur_after = post; }
         }
     }
     if in_entry && (cur_before.is_some() || cur_after.is_some()) {
