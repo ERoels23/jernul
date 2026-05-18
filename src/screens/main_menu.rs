@@ -14,6 +14,7 @@ const ITEMS: &[(&str, char)] = &[
     ("view notes", 'v'),
     ("stats",      's'),
     ("last note",  'l'),
+    ("data",       'd'),
 ];
 
 pub struct MainMenu {
@@ -46,6 +47,9 @@ impl MainMenu {
                         after: crate::screen::AfterNvim::Stay,
                     })
                     .unwrap_or(Action::None),
+            5 => Action::Push(Box::new(
+                crate::screens::data::DataScreen::new(self.config.clone())
+            )),
             _ => Action::None,
         }
     }
