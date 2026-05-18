@@ -22,6 +22,12 @@ pub struct NoteBrowser {
     filter: String,
     filtering: bool,
     pending_delete: bool,
+    renaming: bool,
+    rename_input: String,
+}
+
+fn supports_rename(category: &str) -> bool {
+    matches!(category, "freeform" | "critical" | "lists")
 }
 
 impl NoteBrowser {
@@ -34,6 +40,8 @@ impl NoteBrowser {
             filter: String::new(),
             filtering: false,
             pending_delete: false,
+            renaming: false,
+            rename_input: String::new(),
         }
     }
 
@@ -173,6 +181,16 @@ impl Screen for NoteBrowser {
                 Span::styled(self.filter.as_str(), theme::normal()),
                 Span::styled("█", theme::selected()),
             ]));
+        } else if self.renaming {
+            ls.push(Line::from(vec![
+                Span::styled("rename: ", theme::selected()),
+                Span::styled(self.rename_input.as_str(), theme::normal()),
+                Span::styled("█", theme::selected()),
+            ]));
+        } else if supports_rename(&category) {
+            ls.push(Line::from(vec![
+                Span::styled("j/k · enter · d to delete · r to rename · / to filter · esc to go back", theme::dimmed()),
+            ]));
         } else {
             ls.push(Line::from(vec![
                 Span::styled("j/k · enter · d to delete · / to filter · esc to go back", theme::dimmed()),
@@ -192,7 +210,7 @@ impl Screen for NoteBrowser {
     }
 
     fn handle_input(&mut self, key: KeyEvent) -> Action {
-        // Filter input mode swallows most keys
+        // Filter input mode
         if self.filtering {
             match key.code {
                 KeyCode::Enter | KeyCode::Esc => {
@@ -202,6 +220,47 @@ impl Screen for NoteBrowser {
                 }
                 KeyCode::Backspace => { self.filter.pop(); }
                 KeyCode::Char(c) => { self.filter.push(c); }
+                _ => {}
+            }
+            return Action::None;
+        }
+
+        // Rename input mode
+        if self.renaming {
+            match key.code {
+                KeyCode::Enter => {
+                    let new_name = self.rename_input.trim().to_string();
+                    if !new_name.is_empty() {
+                        if let Level::Notes { category, all_notes } = &mut self.level {
+                            let category = category.clone();
+                            let visible: Vec<PathBuf> = if self.filter.is_empty() {
+                                all_notes.clone()
+                            } else {
+                                all_notes.iter()
+                                    .filter(|p| p.file_stem().and_then(|s| s.to_str())
+                                        .map_or(false, |s| s.contains(self.filter.as_str())))
+                                    .cloned()
+                                    .collect()
+                            };
+                            if let Some(old_path) = visible.get(self.selected) {
+                                if let Some(new_path) = old_path.parent()
+                                    .map(|p| p.join(format!("{}.md", new_name)))
+                                {
+                                    if !new_path.exists() {
+                                        let _ = std::fs::rename(old_path, &new_path);
+                                    }
+                                }
+                                *all_notes = notes::list_notes(&self.config.notes_dir, &category)
+                                    .unwrap_or_default();
+                                self.selected = self.selected.min(all_notes.len().saturating_sub(1));
+                            }
+                        }
+                    }
+                    self.renaming = false;
+                }
+                KeyCode::Esc => { self.renaming = false; }
+                KeyCode::Backspace => { self.rename_input.pop(); }
+                KeyCode::Char(c) => { self.rename_input.push(c); }
                 _ => {}
             }
             return Action::None;
@@ -255,8 +314,9 @@ impl Screen for NoteBrowser {
                 KeyCode::Esc => Action::Pop,
                 _ => Action::None,
             },
-            Level::Notes { all_notes, .. } => {
+            Level::Notes { all_notes, category } => {
                 let all_notes = all_notes.clone();
+                let category_str = category.clone();
                 let visible: Vec<&PathBuf> = self.visible_notes(&all_notes);
                 let count = visible.len();
 
@@ -276,7 +336,19 @@ impl Screen for NoteBrowser {
                         let path = visible[self.selected].clone();
                         Action::OpenNvim { path, read_only: false, jump_to_end: false, after: AfterNvim::PopToRoot }
                     }
-                    KeyCode::Char('d') | KeyCode::Char('x') | KeyCode::Char('r') => {
+                    KeyCode::Char('r') => {
+                        if count > 0 && supports_rename(&category_str) {
+                            if let Some(path) = visible.get(self.selected) {
+                                self.rename_input = path.file_stem()
+                                    .and_then(|s| s.to_str())
+                                    .unwrap_or("")
+                                    .to_string();
+                                self.renaming = true;
+                            }
+                        }
+                        Action::None
+                    }
+                    KeyCode::Char('d') | KeyCode::Char('x') => {
                         if count > 0 {
                             self.pending_delete = true;
                         }

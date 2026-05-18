@@ -55,6 +55,16 @@ pub fn append_to_file(path: &Path, content: &str) -> Result<()> {
     Ok(())
 }
 
+fn is_date_stem(stem: &str) -> bool {
+    let b = stem.as_bytes();
+    b.len() >= 10
+        && b[4] == b'-'
+        && b[7] == b'-'
+        && b[..4].iter().all(|c| c.is_ascii_digit())
+        && b[5..7].iter().all(|c| c.is_ascii_digit())
+        && b[8..10].iter().all(|c| c.is_ascii_digit())
+}
+
 pub fn list_notes(notes_dir: &Path, category: &str) -> Result<Vec<PathBuf>> {
     let dir = notes_dir.join(category);
     if !dir.exists() {
@@ -65,7 +75,21 @@ pub fn list_notes(notes_dir: &Path, category: &str) -> Result<Vec<PathBuf>> {
         .map(|e| e.path())
         .filter(|p| p.extension().map_or(false, |ext| ext == "md"))
         .collect();
-    entries.sort_by(|a, b| b.cmp(a)); // newest first
+
+    let all_date_named = entries.iter().all(|p| {
+        p.file_stem().and_then(|s| s.to_str()).map_or(false, is_date_stem)
+    });
+
+    if all_date_named {
+        entries.sort_by(|a, b| b.cmp(a)); // lexicographic reverse = newest date first
+    } else {
+        entries.sort_by(|a, b| {
+            let mt_a = a.metadata().and_then(|m| m.modified()).ok();
+            let mt_b = b.metadata().and_then(|m| m.modified()).ok();
+            mt_b.cmp(&mt_a) // newest mtime first
+        });
+    }
+
     Ok(entries)
 }
 
