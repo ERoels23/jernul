@@ -3,7 +3,7 @@ use std::path::Path;
 use chrono::{Duration, Local, NaiveDate};
 use crate::notes::{count_words_in_text, list_notes};
 
-pub const CATEGORY_NAMES: [&str; 4] = ["monitoring", "lists", "dreams", "freeform"];
+pub const CATEGORY_NAMES: [&str; 5] = ["monitoring", "lists", "dreams", "freeform", "critical"];
 
 #[derive(Debug, Default)]
 pub struct NoteStats {
@@ -38,8 +38,8 @@ pub struct MoodEntry {
 
 pub struct RichStats {
     pub total_words: usize,
-    pub category_counts: [usize; 4],  // indexed by CATEGORY_NAMES
-    pub category_words: [usize; 4],
+    pub category_counts: [usize; 5],  // indexed by CATEGORY_NAMES
+    pub category_words: [usize; 5],
     pub mood_entries: Vec<MoodEntry>,          // sorted by date asc
     pub top_words: Vec<(String, usize)>,       // sorted by count desc, stop-filtered
     pub dream_topics: HashMap<String, usize>,
@@ -105,7 +105,7 @@ const STOP_WORDS: &[&str] = &[
     "moodi", "moodf",
 ];
 
-pub fn count_by_category(notes_dir: &Path) -> [usize; 4] {
+pub fn count_by_category(notes_dir: &Path) -> [usize; 5] {
     CATEGORY_NAMES.map(|cat| {
         let dir = notes_dir.join(cat);
         if !dir.exists() { return 0; }
@@ -126,8 +126,8 @@ pub fn compute_rich(notes_dir: &Path) -> RichStats {
 
     let mut stats = RichStats {
         total_words: 0,
-        category_counts: [0; 4],
-        category_words: [0; 4],
+        category_counts: [0; 5],
+        category_words: [0; 5],
         mood_entries: Vec::new(),
         top_words: Vec::new(),
         dream_topics: HashMap::new(),
@@ -358,7 +358,7 @@ mod tests {
         dates.insert(NaiveDate::from_ymd_opt(2026, 5, 12).unwrap());
         dates.insert(NaiveDate::from_ymd_opt(2026, 5, 14).unwrap());
         let stats = RichStats {
-            total_words: 0, category_counts: [0; 4], category_words: [0; 4],
+            total_words: 0, category_counts: [0; 5], category_words: [0; 5],
             mood_entries: vec![], top_words: vec![], dream_topics: HashMap::new(),
             dream_moods: vec![], dream_people: vec![], entry_hours: vec![],
             entry_dates: dates,

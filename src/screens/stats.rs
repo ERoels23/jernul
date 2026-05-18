@@ -114,6 +114,8 @@ impl Screen for StatsScreen {
                 Span::styled(counts[2].to_string(), theme::normal()),
                 Span::styled("  freeform ", theme::dimmed()),
                 Span::styled(counts[3].to_string(), theme::normal()),
+                Span::styled("  critical ", theme::dimmed()),
+                Span::styled(counts[4].to_string(), theme::normal()),
             ]),
             Line::from(vec![
                 Span::styled("words    ", theme::dimmed()),

@@ -15,6 +15,7 @@ pub fn build_action(category: &str, config: &Config) -> Action {
         "lists"      => Action::Push(Box::new(NamePrompt::new("lists", config.clone()))),
         "dreams"     => Action::Push(Box::new(DreamQuestions::new(config.clone()))),
         "freeform"   => Action::Push(Box::new(NamePrompt::new("freeform", config.clone()))),
+        "critical"   => Action::Push(Box::new(NamePrompt::new("critical", config.clone()))),
         _            => Action::None,
     }
 }
